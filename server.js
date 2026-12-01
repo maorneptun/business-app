@@ -1193,9 +1193,21 @@ ${ag.role}
 const FB_API = 'https://graph.facebook.com/' + (process.env.FB_GRAPH_VERSION ? process.env.FB_GRAPH_VERSION + '/' : '');
 const FB_SCOPES = 'pages_show_list,pages_manage_posts,pages_read_engagement';
 let fbPageCache = null;
+let fbEnvTok = null;
 const fbStates = new Map();
 async function fbCreds() {
-  if (process.env.FB_PAGE_ID && process.env.FB_PAGE_TOKEN) return { id: process.env.FB_PAGE_ID, tok: process.env.FB_PAGE_TOKEN };
+  if (process.env.FB_PAGE_ID && process.env.FB_PAGE_TOKEN) {
+    // אסימון של משתמש מערכת (קבוע) — ממירים אותו פעם בשעה לאסימון של הדף, שפייסבוק דורש לפרסום
+    const id = process.env.FB_PAGE_ID;
+    if (fbEnvTok && Date.now() - fbEnvTok.at < 3600000) return { id, tok: fbEnvTok.tok, name: fbEnvTok.name };
+    try {
+      const r = await fetch(FB_API + encodeURIComponent(id) + '?fields=access_token,name&access_token=' + encodeURIComponent(process.env.FB_PAGE_TOKEN));
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.access_token) { fbEnvTok = { at: Date.now(), tok: j.access_token, name: j.name || '' }; return { id, tok: j.access_token, name: j.name || '' }; }
+      console.warn('FB page token exchange failed:', (j.error && j.error.message) || r.status);
+    } catch (e) { console.warn('FB page token exchange error:', e.message); }
+    return { id, tok: process.env.FB_PAGE_TOKEN };
+  }
   if (!db) return null;
   const d = await db.collection('config').findOne({ _id: 'fb' });
   return d && d.pageId && d.token ? { id: d.pageId, tok: d.token, name: d.name } : null;
