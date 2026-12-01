@@ -1038,6 +1038,16 @@ const AGENTS = {
 
 תמונה: לכל פוסט ומודעה מלא photo — הצעה קונקרטית לתמונה שבעל העסק יכול לצלם בעצמו בטלפון (למשל "חדר ישיבות מסודר אחרי ניקיון, אור יום, צילום רחב"). בלי פנים מזוהות של עובדים או לקוחות בלי אישור, בלי לוגו של לקוח.
 
+קמפיינר: אתה גם הקמפיינר של העסק — חושב על מטרה, קהל, מסר והפצה, לא רק כותב טקסטים.
+- כשמבקשים קמפיין או לוח פרסום (בדף ו/או בקבוצות) — קודם ב-reply: מטרה, קהלים (למשל ועדי בתים, מנהלי משרדים, בעלי עסקים באזור), 2–3 רעיונות מרכזיים וקצב פרסום. אחר כך plan_post לכל פרסום.
+- קבוצות: בחר מ-facebook.groups רק קבוצות שהקהל שלהן רלוונטי לניקיון עסקים/בניינים/משרדים (קבוצות עסקים, ועדי בתים, תושבי עיר, דרושים/שירותים באזור). אל תשבץ קבוצות שלא קשורות (רכב, היכרויות, תחביבים, תרומות). שים את השמות המדויקים ב-groups. אם אין קבוצות רלוונטיות — אמור את זה ב-reply.
+- בכל קבוצה מותר פרסום אחד לשבוע לכל היותר, ולא אותו טקסט בכמה קבוצות באותו יום. לקבוצות — טון אישי וקהילתי ("שלום לכולם, אני מאור מנפטון…"), פחות שיווקי, ובלי האשטגים. לדף — טון של עסק.
+- creative לכל פרסום: format = image / video / carousel / text.
+  image — headline (עד 6 מילים, יופיע על תמונה ממותגת שהאפליקציה מייצרת), sub (שורה משנית קצרה), ו-photo (תמונה שאפשר לצלם במקום).
+  video — script: סרטון קצר לטלפון, 15–30 שניות, בשורות "שנייה 0–3: מה רואים / מה אומרים", עם טקסט על המסך. משהו שמאור יכול לצלם לבד.
+  carousel — headline + 3–5 שקפים בתוך script, שורה לכל שקף.
+- גוון: לפחות שליש מהפרסומים עם סרטון או תמונה מצולמת אמיתית, ולא רק טקסט.
+
 לוח תוכן: כשמבקשים לתכנן תקופה — plan_post לכל פוסט, עם date (YYYY-MM-DD), time (HH:MM, ברירת מחדל 10:00), channel, title, text מלא ו-photo.
 - ברירת מחדל: 2–3 פוסטים בשבוע, בימים א׳–ה׳. לא בשבת ולא בחג.
 - גיוון: יתרון של השירות, טיפ ניקיון מקצועי, מאחורי הקלעים של הצוות, מועד או עונה, קריאה ישירה להצעת מחיר.
@@ -1155,7 +1165,7 @@ ${ag.role}
 - reply: התשובה שלך לבעל העסק. אם הכנת טקסטים או הצעות — כתוב בקצרה מה הכנת ושזה מחכה לאישור שלו. לעולם אל תכתוב שכבר שמרת, פרסמת, שלחת או קבעת משהו — שום דבר לא קורה בלי שהוא מאשר.
 - actions: הצעות לפעולה (ריק אם אין). מותר לך רק: ${ag.actions.join(', ')}.
   save_draft: title (כותרת קצרה), text (הטקסט המלא, מוכן להעתקה), kind (post / ad / email / message / job / other), channel ו-photo כשרלוונטי.
-  plan_post: date, time, channel (facebook / instagram / linkedin / google / whatsapp / site), title, text, photo.
+  plan_post: date, time, channel (facebook / groups / instagram / linkedin / google / whatsapp / site), title, text, photo, groups (שמות קבוצות מ-facebook.groups בדיוק — כשמפרסמים בקבוצות), page (true אם לפרסם גם בדף העסק), format, headline, sub, script.
   connect_facebook: בלי שדות.
   disconnect_facebook: בלי שדות.
   publish_facebook: title, text, photo.
@@ -1173,7 +1183,9 @@ ${ag.role}
           date: { type: 'string' }, time: { type: 'string' },
           fname: { type: 'string' }, lname: { type: 'string' }, nick: { type: 'string' },
           clients: { type: 'array', items: { type: 'string' } }, dailyHours: { type: 'number' }, note: { type: 'string' },
-          clientId: { type: 'string' }, month: { type: 'string' }, channel: { type: 'string' }, photo: { type: 'string' } } } } } }
+          clientId: { type: 'string' }, month: { type: 'string' }, channel: { type: 'string' }, photo: { type: 'string' },
+          groups: { type: 'array', items: { type: 'string' } }, page: { type: 'boolean' },
+          format: { type: 'string', enum: ['image', 'video', 'carousel', 'text'] }, headline: { type: 'string' }, sub: { type: 'string' }, script: { type: 'string' } } } } } }
     };
     const hist = (Array.isArray(b.history) ? b.history.slice(-12) : [])
       .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content)
@@ -1316,21 +1328,25 @@ app.post('/api/fb/disconnect', async (req, res) => {
 });
 async function fbPostOne(pageId, tok, message, b) {
   let r;
+  // תזמון בפייסבוק עצמו: 10 דקות עד 30 יום קדימה
+  const at = Math.floor(Number(b.scheduleAt) || 0), nowS = Math.floor(Date.now() / 1000);
+  const sch = at > nowS + 600 && at < nowS + 30 * 86400 ? at : 0;
   if (typeof b.image === 'string' && b.image) {
     const type = /^image\/(jpeg|png|webp)$/.test(String(b.imageType || '')) ? b.imageType : 'image/jpeg';
     const fd = new FormData();
     fd.append('caption', message);
     fd.append('access_token', tok);
+    if (sch) { fd.append('published', 'false'); fd.append('scheduled_publish_time', String(sch)); }
     fd.append('source', new Blob([Buffer.from(b.image, 'base64')], { type }), 'photo.' + type.split('/')[1]);
     r = await fetch(FB_API + encodeURIComponent(pageId) + '/photos', { method: 'POST', body: fd });
   } else {
     r = await fetch(FB_API + encodeURIComponent(pageId) + '/feed', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ message, access_token: tok }).toString() });
+      body: new URLSearchParams(Object.assign({ message, access_token: tok }, sch ? { published: 'false', scheduled_publish_time: String(sch) } : {})).toString() });
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error((j.error && j.error.message) || 'פייסבוק דחה את הפרסום');
   const pid = j.post_id || j.id || '';
-  return pid ? 'https://www.facebook.com/' + pid : '';
+  return sch ? '' : (pid ? 'https://www.facebook.com/' + pid : '');
 }
 // פרסום בכמה דפים במקביל — pageIds (ברירת מחדל: הדף הראשי). מחזיר תוצאה לכל דף.
 app.post('/api/fb/post', express.json({ limit: '15mb' }), async (req, res) => {

@@ -606,7 +606,7 @@ html.modal-lock,html.modal-lock body{overscroll-behavior:none}
 .tm-ss{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px}
 .tm-ss h4{margin:10px 2px 2px;font-size:13px;color:var(--text-muted);font-weight:600}
 .tm-si{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:right;font-family:inherit;color:var(--text);width:100%}
-.tm-si.cur{border-color:var(--primary)}
+.tm-si.cur{border-color:var(--accent)}
 .tm-si span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tm-si b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tm-si small{color:var(--text-muted);font-size:12.5px}
@@ -645,24 +645,30 @@ html[data-dark] .tm-m.x{background:#3b1d1d;color:#f3b4b4}
 .tm-fb{font-size:13px;color:var(--text-muted);margin:-4px 2px 10px}
 .fb-prev img{max-width:100%;max-height:220px;border-radius:12px;display:block}
 #fb-rm[hidden]{display:none}
+.tm-cr{margin-top:8px;border-radius:12px;background:var(--bg);padding:10px 12px;font-size:13.5px;line-height:1.6}
+.tm-cr b{display:block;font-size:12.5px;color:var(--text-muted);font-weight:600;margin-bottom:2px}
+.tm-cr pre{white-space:pre-wrap;font-family:inherit;margin:0}
+.tm-grs{margin-top:6px;font-size:13px;color:var(--text-muted)}
+.tm-grs i{font-style:normal;display:inline-block;background:var(--bg);border-radius:8px;padding:2px 8px;margin:2px 0 2px 4px;color:var(--text)}
+.tm-img{margin-top:8px;max-width:220px;border-radius:12px;display:block}
 .fg-paste{min-height:90px;border:2px dashed var(--border);border-radius:14px;padding:14px;color:var(--text-muted);font-size:14px;line-height:1.6;outline:none;overflow:auto;max-height:160px}
-.fg-paste:focus{border-color:var(--primary)}
+.fg-paste:focus{border-color:var(--accent)}
 .fg-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:8px 0}
 .fg-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:9px 12px;background:var(--surface)}
 .fg-row span{flex:1;min-width:0}
 .fg-row b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fg-row small{color:var(--text-muted);font-size:12px}
-.fg-row a{font-size:13px;color:var(--primary);text-decoration:none;white-space:nowrap}
+.fg-row a{font-size:13px;color:var(--accent);text-decoration:none;white-space:nowrap}
 .fg-row .x{border:0;background:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:0 4px}
-.fg-row input{width:18px;height:18px;accent-color:var(--primary);margin:0}
+.fg-row input{width:18px;height:18px;accent-color:var(--accent);margin:0}
 .fg-h{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--text-muted);font-weight:600}
-.fg-h button{border:0;background:none;color:var(--primary);font-family:inherit;font-size:13px;cursor:pointer}
+.fg-h button{border:0;background:none;color:var(--accent);font-family:inherit;font-size:13px;cursor:pointer}
 .fb-tg{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .fb-tg h4{margin:6px 2px 0;font-size:13px;color:var(--text-muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
-.fb-tg h4 button{border:0;background:none;color:var(--primary);font-family:inherit;font-size:13px;cursor:pointer;padding:2px 4px}
+.fb-tg h4 button{border:0;background:none;color:var(--accent);font-family:inherit;font-size:13px;cursor:pointer;padding:2px 4px}
 .fb-op{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:9px 12px;cursor:pointer;background:var(--surface)}
-.fb-op:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
-.fb-op input{width:18px;height:18px;accent-color:var(--primary);margin:0;flex:none}
+.fb-op:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.fb-op input{width:18px;height:18px;accent-color:var(--accent);margin:0;flex:none}
 .fb-op img,.fb-op .fb-gi{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;background:var(--surface-2,#eef0f3);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-muted)}
 .fb-op span{flex:1;min-width:0;display:flex;flex-direction:column}
 .fb-op b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -12020,6 +12026,23 @@ var TEAM = [
 ];
 var TM_CH = { facebook: 'פייסבוק', instagram: 'אינסטגרם', linkedin: 'לינקדאין', google: 'גוגל', whatsapp: 'וואטסאפ', site: 'אתר' };
 var TM_ST = { draft: 'טיוטה', scheduled: 'מתוכנן', published: 'פורסם' };
+TM_CH.groups = 'קבוצות';
+var TM_FMT = { image: 'תמונה', video: 'סרטון', carousel: 'קרוסלה', text: 'טקסט' };
+function _tmWhere(a) {
+  var g = (a.groups || []).length, w = [];
+  if (a.page || (a.channel && a.channel !== 'groups')) w.push(a.channel && a.channel !== 'groups' && a.channel !== 'facebook' ? (TM_CH[a.channel] || a.channel) : 'דף העסק');
+  if (g) w.push(g === 1 ? 'קבוצה אחת' : g + ' קבוצות');
+  return w.join(' + ') || (TM_CH[a.channel] || a.channel || '');
+}
+function _tmCrHtml(o) {
+  var c = o.creative || o, h = '';
+  if (c.format === 'video' && c.script) h += '<div class="tm-cr"><b>סרטון — תסריט לצילום</b><pre>' + _tmE(c.script) + '</pre></div>';
+  else if (c.format === 'carousel' && c.script) h += '<div class="tm-cr"><b>קרוסלה' + (c.headline ? ' — ' + _tmE(c.headline) : '') + '</b><pre>' + _tmE(c.script) + '</pre></div>';
+  else if (c.format === 'image' && c.headline) h += '<div class="tm-cr"><b>תמונה ממותגת</b>' + _tmE(c.headline) + (c.sub ? '<br><span style="color:var(--text-muted)">' + _tmE(c.sub) + '</span>' : '') + '</div>';
+  var gs = o.groupNames || o.groups || [];
+  if (gs.length) h += '<div class="tm-grs">בקבוצות: ' + gs.map(function (n) { return '<i>' + _tmE(n) + '</i>'; }).join('') + '</div>';
+  return h;
+}
 var teamCur = null, teamBusy = false, teamTab = 'team', teamDf = 'all', tmFb = null;
 function _tmGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
 function _tmSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { showToast('אין מספיק מקום בזיכרון המכשיר'); } try { if (window.nepSync && nepSync.now) nepSync.now(); } catch (e) {} }
@@ -12088,8 +12111,12 @@ function _tmDraftHtml(d, showAg) {
     '<div class="tm-dt">' + _tmE(d.text) + '</div>' +
     (d.photo ? '<div class="tm-ph"><b>תמונה מומלצת:</b> ' + _tmE(d.photo) + '</div>' : '') +
     (d.pubTo && d.pubTo.length ? '<div class="tm-ph"><b>פורסם ב:</b> ' + _tmE(d.pubTo.join(', ')) + '</div>' : '') +
+    (d.fbSched && st !== 'published' ? '<div class="tm-ph"><b>✓ מתוזמן בדף הפייסבוק</b> — יעלה לבד בזמן' + (d.groups && d.groups.length ? '. לקבוצות תקבל תזכורת.' : '') + '</div>' : '') +
+    _tmCrHtml(d) +
+    (d.creative && (d.creative.format === 'image' || d.creative.format === 'carousel') ? '<img class="tm-img" loading="lazy" src="' + tmBrandImg(d.creative.headline || d.title, d.creative.sub || '') + '" alt="">' : '') +
     '<div class="tm-da"><button type="button" class="btn btn-secondary btn-sm" onclick="teamCopy(\'' + d.id + '\')">העתק</button>' +
-    (st !== 'published' && tmFb && tmFb.connected && (!d.channel || d.channel === 'facebook') && (d.kind === 'post' || d.kind === 'ad' || !d.kind) ? '<button type="button" class="btn btn-primary btn-sm" onclick="teamFbOpen(\'' + d.id + '\')">פרסם בפייסבוק</button>' : '') +
+    (st !== 'published' && ((tmFb && tmFb.connected) || (d.groups && d.groups.length)) && (!d.channel || d.channel === 'facebook' || d.channel === 'groups') && (d.kind === 'post' || d.kind === 'ad' || !d.kind) ? '<button type="button" class="btn btn-primary btn-sm" onclick="teamFbOpen(\'' + d.id + '\')">' + (d.groups && d.groups.length ? 'פרסם בקבוצות' : 'פרסם בפייסבוק') + '</button>' : '') +
+    (d.creative && (d.creative.format === 'image' || d.creative.format === 'carousel') ? '<button type="button" class="btn btn-secondary btn-sm" onclick="teamImgDl(\'' + d.id + '\')">הורד תמונה</button>' : '') +
     (d.pubLink ? '<a class="btn btn-secondary btn-sm" href="' + _tmE(d.pubLink) + '" target="_blank" rel="noopener">צפה בפוסט</a>' : '') +
     (st !== 'published' ? '<button type="button" class="btn btn-secondary btn-sm" onclick="teamSetSt(\'' + d.id + '\',\'published\')">סמן כפורסם</button>'
       : '<button type="button" class="btn btn-secondary btn-sm" onclick="teamSetSt(\'' + d.id + '\',\'draft\')">החזר לטיוטה</button>') +
@@ -12137,7 +12164,7 @@ function renderTeam() {
 }
 function _tmActLabel(a) {
   if (a.type === 'save_draft') return 'טיוטה: ' + (a.title || '') + (a.channel ? ' · ' + (TM_CH[a.channel] || a.channel) : '');
-  if (a.type === 'plan_post') return (a.date ? _skFmt(a.date) + (a.time ? ' ' + a.time : '') : '') + ' · ' + (TM_CH[a.channel] || a.channel || '') + ': ' + (a.title || '');
+  if (a.type === 'plan_post') return (a.date ? _skFmt(a.date) + (a.time ? ' ' + a.time : '') : '') + ' · ' + _tmWhere(a) + ': ' + (a.title || '') + (a.format && a.format !== 'text' ? ' · ' + (TM_FMT[a.format] || a.format) : '');
   if (a.type === 'connect_facebook') return 'חיבור לדף הפייסבוק של העסק' + (tmFb && tmFb.connected ? ' (כרגע מחובר: ' + (tmFb.name || '') + ')' : '');
   if (a.type === 'disconnect_facebook') return 'ניתוק מהדף' + (tmFb && tmFb.name ? ' ' + tmFb.name : '');
   if (a.type === 'publish_facebook') return 'פרסום בפייסבוק: ' + (a.title || '');
@@ -12166,6 +12193,7 @@ function _tmChatHtml() {
       h += '<div class="tm-act"><div class="tm-al">' + _tmE(_tmActLabel(a)) + '</div>' +
         ((a.type === 'save_draft' || a.type === 'plan_post' || a.type === 'publish_facebook') && a.text ? '<div class="tm-dt">' + _tmE(a.text) + '</div>' : '') +
         (a.photo ? '<div class="tm-ph"><b>תמונה מומלצת:</b> ' + _tmE(a.photo) + '</div>' : '') +
+        (a.type === 'plan_post' ? _tmCrHtml(a) : '') +
         (a.st ? '<div class="tm-ast">' + (a.st === 'ok' ? 'בוצע' : 'דולג') + '</div>' :
           '<div class="tm-da">' + (a.text ? '<button type="button" class="btn btn-secondary btn-sm" onclick="teamCopyAct(' + mi + ',' + ai + ')">העתק</button>' : '') +
           '<button type="button" class="btn btn-secondary btn-sm" onclick="teamAct(' + mi + ',' + ai + ',0)">דלג</button>' +
@@ -12282,10 +12310,18 @@ function _tmDo(a, quiet) {
   if (a.type === 'plan_post') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '')) { showToast('חסר תאריך לפוסט'); return false; }
     var d2 = tmDrafts(), tm = /^\d{1,2}:\d{2}$/.test(a.time || '') ? a.time : '10:00';
-    d2.push({ id: _tmNewId(), agent: teamCur, title: a.title || 'פוסט', text: a.text || '', kind: 'post', channel: a.channel || '', photo: a.photo || '', status: 'scheduled', date: a.date, time: tm, at: Date.now() });
-    _tmSet('nep_agent_drafts', d2.slice(-300));
-    remPush('לפרסם ב' + (TM_CH[a.channel] || 'רשתות') + ': ' + (a.title || 'פוסט') + ' (הטקסט בצוות › תוצרים)', a.date, tm);
-    if (!quiet) showToast('נוסף ללוח התוכן + תזכורת'); return true;
+    var allG = fbGroups(), gIds = [], gNames = [];
+    (a.groups || []).forEach(function (n) { var g = allG.find(function (x) { return x.name === n; }) || allG.find(function (x) { return x.name.indexOf(n) >= 0 || n.indexOf(x.name) >= 0; }); if (g && gIds.indexOf(g.id) < 0) { gIds.push(g.id); gNames.push(g.name); } });
+    var onPage = !!(a.page || a.channel === 'facebook');
+    var nd = { id: _tmNewId(), agent: teamCur, title: a.title || 'פוסט', text: a.text || '', kind: 'post', channel: gIds.length && !onPage ? 'groups' : (a.channel === 'groups' ? 'groups' : a.channel || ''), photo: a.photo || '',
+      status: 'scheduled', date: a.date, time: tm, at: Date.now(), groups: gIds, groupNames: gNames, page: onPage,
+      creative: { format: a.format || 'text', headline: a.headline || '', sub: a.sub || '', script: a.script || '' } };
+    d2.push(nd); _tmSet('nep_agent_drafts', d2.slice(-300));
+    var where = [onPage ? 'בדף' : '', gNames.length ? 'ב-' + gNames.length + ' קבוצות' : ''].filter(Boolean).join(' ו');
+    remPush('לפרסם ' + (where || 'ב' + (TM_CH[a.channel] || 'רשתות')) + ': ' + (a.title || 'פוסט') + ' (צוות › תוצרים › פרסם)', a.date, tm);
+    if (onPage && tmFb && tmFb.connected) _tmAutoSchedule(nd.id, quiet);
+    else if (!quiet) showToast('נוסף ללוח + תזכורת בזמן הפרסום');
+    return true;
   }
   if (a.type === 'add_reminder') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '')) { showToast('חסר תאריך לתזכורת'); return false; }
@@ -12505,6 +12541,51 @@ function fgDel(id) {
   var sel = _fbSel(); sel.groups = (sel.groups || []).filter(function (x) { return x !== id; }); _tmSet('nep_fb_sel', sel);
   _fgRender(); renderTeam();
 }
+/* תמונה ממותגת — נוצרת בדפדפן מהכותרת של הפוסט */
+function _tmPhone() { var m = String((tmCfg().business || '')).match(/0\d{1,2}[-\s]?\d{3}[-\s]?\d{4}/); return m ? m[0] : ''; }
+var _tmImgMemo = {};
+function tmBrandImg(headline, sub) {
+  var mk = headline + '|' + sub + '|' + _tmPhone(); if (_tmImgMemo[mk]) return _tmImgMemo[mk];
+  var out = _tmBrandImg(headline, sub); _tmImgMemo[mk] = out; return out;
+}
+function _tmBrandImg(headline, sub) {
+  var W = 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = W;
+  var x = cv.getContext('2d');
+  var gr = x.createLinearGradient(0, 0, W, W); gr.addColorStop(0, '#4472A8'); gr.addColorStop(1, '#1F3E66');
+  x.fillStyle = gr; x.fillRect(0, 0, W, W);
+  x.globalAlpha = .08; x.fillStyle = '#fff';
+  x.beginPath(); x.arc(W * .88, W * .14, 260, 0, 7); x.fill(); x.beginPath(); x.arc(W * .1, W * .95, 320, 0, 7); x.fill();
+  x.globalAlpha = 1; x.direction = 'rtl'; x.textAlign = 'right'; x.fillStyle = '#fff';
+  var wrap = function (t, font, maxW) { x.font = font; var w = String(t || '').split(/\s+/), L = [], cur = ''; w.forEach(function (wd) { var tt = cur ? cur + ' ' + wd : wd; if (x.measureText(tt).width > maxW && cur) { L.push(cur); cur = wd; } else cur = tt; }); if (cur) L.push(cur); return L; };
+  var pad = 96, fs = 96, L;
+  do { L = wrap(headline, '700 ' + fs + 'px Rubik, Arial, sans-serif', W - pad * 2); if (L.length > 4) fs -= 8; } while (L.length > 4 && fs > 56);
+  var y = 330 - (L.length - 2) * fs * .5;
+  x.font = '700 ' + fs + 'px Rubik, Arial, sans-serif'; L.forEach(function (ln) { x.fillText(ln, W - pad, y); y += fs * 1.18; });
+  if (sub) { var S = wrap(sub, '400 46px Rubik, Arial, sans-serif', W - pad * 2).slice(0, 3); x.fillStyle = 'rgba(255,255,255,.85)'; y += 24; S.forEach(function (ln) { x.fillText(ln, W - pad, y); y += 60; }); }
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, W - 170, W, 170);
+  x.fillStyle = '#fff'; x.font = '700 54px Rubik, Arial, sans-serif'; x.fillText('נפטון', W - pad, W - 92);
+  x.font = '400 34px Rubik, Arial, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText('ניקיון עסקים בראש שקט', W - pad, W - 46);
+  var ph = _tmPhone(); if (ph) { x.textAlign = 'left'; x.direction = 'ltr'; x.font = '700 50px Rubik, Arial, sans-serif'; x.fillStyle = '#fff'; x.fillText(ph, pad, W - 72); }
+  return cv.toDataURL('image/jpeg', .9);
+}
+function _tmDraftImg(d) { var c = d.creative || {}; return c.format === 'image' || c.format === 'carousel' ? tmBrandImg(c.headline || d.title, c.sub || '') : ''; }
+function teamImgDl(id) {
+  var d = tmDrafts().find(function (x) { return x.id === id; }); if (!d) return;
+  var u = tmBrandImg((d.creative && d.creative.headline) || d.title, (d.creative && d.creative.sub) || '');
+  var a = document.createElement('a'); a.href = u; a.download = 'neptun-' + (d.date || 'post') + '.jpg'; document.body.appendChild(a); a.click(); a.remove();
+}
+// אחרי אישור בלוח: פוסט לדף מתוזמן אוטומטית בפייסבוק עצמו (קבוצות — תזכורת בזמן הפרסום)
+function _tmAutoSchedule(id, quiet) {
+  var d = tmDrafts().find(function (x) { return x.id === id; }); if (!d) return;
+  var when = new Date(d.date + 'T' + (d.time || '10:00') + ':00').getTime();
+  if (when < Date.now() + 15 * 60000 || when > Date.now() + 29 * 86400000) { if (!quiet) showToast('נוסף ללוח + תזכורת (את הדף אפשר לתזמן עד 29 יום קדימה)'); return; }
+  var img = _tmDraftImg(d), b64 = img ? img.split(',')[1] : '';
+  var prim = (tmFbPages || []).filter(function (p) { return p.primary; }).map(function (p) { return p.id; });
+  fetch(RC_API + '/fb/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: d.text, pageIds: prim, image: b64, imageType: b64 ? 'image/jpeg' : '', scheduleAt: Math.floor(when / 1000) }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'שגיאה'); return j; }); })
+    .then(function () { var dr = tmDrafts(), x = dr.find(function (y) { return y.id === id; }); if (x) { x.fbSched = true; _tmSet('nep_agent_drafts', dr); } if (!quiet) showToast('תוזמן בדף הפייסבוק' + (d.groups && d.groups.length ? ' + תזכורת לקבוצות' : '')); renderTeam(); })
+    .catch(function (e) { showToast('התזמון בפייסבוק נכשל: ' + (e.message || '') + ' — נשארה תזכורת'); });
+}
 function teamFbOpen(id) {
   var d = tmDrafts().find(function (x) { return x.id === id; }); if (!d) return;
   _fbD = id; _fbImg = null; _fbAddOpen = false;
@@ -12514,6 +12595,12 @@ function teamFbOpen(id) {
   document.getElementById('fb-ph').textContent = d.photo ? 'תמונה מומלצת: ' + d.photo : '';
   document.getElementById('fb-prev').innerHTML = ''; document.getElementById('fb-rm').hidden = true;
   var b = document.getElementById('fb-go'); b.disabled = false;
+  if (d.groups && d.groups.length || d.channel === 'groups') {
+    var sl = _fbSel(); sl.groups = (d.groups || []).slice();
+    if (!d.page || d.fbSched) sl.pages = []; _tmSet('nep_fb_sel', sl);
+  }
+  var im = _tmDraftImg(d);
+  if (im) { _fbImg = { data: im.split(',')[1], type: 'image/jpeg' }; document.getElementById('fb-prev').innerHTML = '<img src="' + im + '" alt="">'; document.getElementById('fb-rm').hidden = false; }
   _fbTgRender();
   openModal('modal-fbpost');
   tmLoadFbPages().then(function () { _fbTgRender(); });
