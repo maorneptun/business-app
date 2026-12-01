@@ -644,6 +644,25 @@ html[data-dark] .tm-m.x{background:#3b1d1d;color:#f3b4b4}
 .tm-card{position:relative}
 .tm-fb{font-size:13px;color:var(--text-muted);margin:-4px 2px 10px}
 .fb-prev img{max-width:100%;max-height:220px;border-radius:12px;display:block}
+#fb-rm[hidden]{display:none}
+.fb-tg{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
+.fb-tg h4{margin:6px 2px 0;font-size:13px;color:var(--text-muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.fb-tg h4 button{border:0;background:none;color:var(--primary);font-family:inherit;font-size:13px;cursor:pointer;padding:2px 4px}
+.fb-op{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:9px 12px;cursor:pointer;background:var(--surface)}
+.fb-op:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}
+.fb-op input{width:18px;height:18px;accent-color:var(--primary);margin:0;flex:none}
+.fb-op img,.fb-op .fb-gi{width:30px;height:30px;border-radius:50%;flex:none;object-fit:cover;background:var(--surface-2,#eef0f3);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text-muted)}
+.fb-op span{flex:1;min-width:0;display:flex;flex-direction:column}
+.fb-op b{font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-op small{font-size:12px;color:var(--text-muted)}
+.fb-op .x{border:0;background:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:0 4px}
+.fb-add{display:flex;flex-direction:column;gap:6px;border:1px dashed var(--border);border-radius:12px;padding:10px}
+.fb-gs{display:flex;flex-direction:column;gap:8px}
+.fb-gr{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.fb-gr span{flex:1;min-width:0}
+.fb-gr.done{opacity:.6}
+.fb-res{font-size:14px;line-height:1.7;margin-bottom:10px}
+.fb-res .bad{color:var(--danger)}
 .tm-pend{position:absolute;top:12px;left:12px;font-size:12px;font-weight:700;color:#8A4B00;background:#FFF4E5;border-radius:8px;padding:3px 8px}
 html[data-dark] .tm-pend{background:#3a2a12;color:#f5c67a}
 .tm-ph{font-size:13.5px;color:var(--text-muted);margin-top:8px;line-height:1.5}
@@ -12042,7 +12061,7 @@ function tmCtx(id) {
   var dr = tmDrafts();
   return { activeEmployees: act.length, clients: cls.length, clientNames: cls.slice(0, 40).map(function (c) { return c.name; }),
     upcomingHolidays: _tmUpcoming(),
-    facebook: tmFb && tmFb.connected ? { connected: true, page: tmFb.name || '' } : { connected: false },
+    facebook: tmFb && tmFb.connected ? { connected: true, page: tmFb.name || '', pages: (tmFbPages || []).map(function (p) { return p.name; }), groups: fbGroups().map(function (g) { return g.name; }) } : { connected: false },
     plannedPosts: dr.filter(function (d) { return d.status === 'scheduled' && d.date >= todayISO(); }).map(function (d) { return { date: d.date, channel: d.channel, title: d.title }; }).slice(0, 40),
     recentlyPublished: dr.filter(function (d) { return d.status === 'published'; }).slice(-10).map(function (d) { return d.title; }) };
 }
@@ -12056,6 +12075,7 @@ function _tmDraftHtml(d, showAg) {
   return '<div class="tm-draft st-' + st + '"><div class="tm-dh"><b>' + _tmE(d.title || 'טיוטה') + '</b><small>' + _tmE(meta.join(' · ')) + '</small></div>' +
     '<div class="tm-dt">' + _tmE(d.text) + '</div>' +
     (d.photo ? '<div class="tm-ph"><b>תמונה מומלצת:</b> ' + _tmE(d.photo) + '</div>' : '') +
+    (d.pubTo && d.pubTo.length ? '<div class="tm-ph"><b>פורסם ב:</b> ' + _tmE(d.pubTo.join(', ')) + '</div>' : '') +
     '<div class="tm-da"><button type="button" class="btn btn-secondary btn-sm" onclick="teamCopy(\'' + d.id + '\')">העתק</button>' +
     (st !== 'published' && tmFb && tmFb.connected && (!d.channel || d.channel === 'facebook') && (d.kind === 'post' || d.kind === 'ad' || !d.kind) ? '<button type="button" class="btn btn-primary btn-sm" onclick="teamFbOpen(\'' + d.id + '\')">פרסם בפייסבוק</button>' : '') +
     (d.pubLink ? '<a class="btn btn-secondary btn-sm" href="' + _tmE(d.pubLink) + '" target="_blank" rel="noopener">צפה בפוסט</a>' : '') +
@@ -12066,7 +12086,7 @@ function _tmDraftHtml(d, showAg) {
 function renderTeam() {
   var body = document.getElementById('team-body'); if (!body) return;
   var sub = document.getElementById('team-sub');
-  if (tmFb === null) { tmFb = false; fetch(RC_API + '/fb/status').then(function (r) { return r.json(); }).then(function (j) { tmFb = j || { connected: false }; if (!teamCur && teamTab === 'drafts') renderTeam(); }).catch(function () { tmFb = { connected: false }; }); }
+  if (tmFb === null) { tmFb = false; fetch(RC_API + '/fb/status').then(function (r) { return r.json(); }).then(function (j) { tmFb = j || { connected: false }; if (tmFb.connected) tmLoadFbPages(); if (!teamCur && teamTab === 'drafts') renderTeam(); }).catch(function () { tmFb = { connected: false }; }); }
   if (teamCur) { if (sub) sub.textContent = ''; body.innerHTML = _tmChatHtml(); _tmScroll(); return; }
   if (sub) sub.textContent = 'עובדים וירטואליים שמבצעים משימות בשבילך';
   var chats = tmChats(), dr = tmDrafts();
@@ -12087,7 +12107,7 @@ function renderTeam() {
     var cfg = tmCfg();
     h += '<button type="button" class="tm-biz" onclick="teamCfgOpen(\'\')"><b>על העסק</b><span>' + (cfg.business ? _tmE(cfg.business.slice(0, 90)) + '…' : 'ספר לצוות מה העסק עושה, אזורים, מחירים וסגנון. הם ישתמשו בזה בכל משימה.') + '</span></button>';
   } else {
-    h += '<div class="tm-fb">' + (tmFb && tmFb.connected ? 'מחובר לדף בפייסבוק: <b>' + _tmE(tmFb.name || '') + '</b>' : tmFb && tmFb.error ? 'פייסבוק: ' + _tmE(tmFb.error) : 'פייסבוק לא מחובר — אפשר לבקש ממיכל לחבר אותו') + '</div>';
+    h += '<div class="tm-fb">' + (tmFb && tmFb.connected ? 'מחובר לפייסבוק: <b>' + _tmE(tmFb.name || '') + '</b>' + (tmFbPages && tmFbPages.length > 1 ? ' ועוד ' + (tmFbPages.length - 1) + ' דפים' : '') + (fbGroups().length ? ' · ' + fbGroups().length + ' קבוצות שמורות' : '') : tmFb && tmFb.error ? 'פייסבוק: ' + _tmE(tmFb.error) : 'פייסבוק לא מחובר — אפשר לבקש ממיכל לחבר אותו') + '</div>';
     var cnt = function (s) { return dr.filter(function (d) { return s === 'all' || (d.status || 'draft') === s; }).length; };
     h += '<div class="tm-flt">' + [['all', 'הכל'], ['scheduled', 'מתוכנן'], ['draft', 'טיוטה'], ['published', 'פורסם']].map(function (f) {
       return '<button type="button" aria-pressed="' + (teamDf === f[0]) + '" onclick="teamDf=\'' + f[0] + '\';renderTeam()">' + f[1] + ' (' + cnt(f[0]) + ')</button>';
@@ -12310,16 +12330,100 @@ function teamDelDraft(id) { if (!confirm('למחוק?')) return; _tmSet('nep_age
   }, 900);
 })();
 /* פרסום בפייסבוק — רק אחרי שבעל העסק רואה את הטקסט ולוחץ "פרסם עכשיו" */
-var _fbD = null, _fbImg = null;
+var _fbD = null, _fbImg = null, tmFbPages = null, _fbAddOpen = false;
+function fbGroups() { return _tmGet('nep_fb_groups', []); }
+function _fbSel() { return _tmGet('nep_fb_sel', { pages: null, groups: [] }); }
+function tmLoadFbPages(force) {
+  return fetch(RC_API + '/fb/pages' + (force ? '?refresh=1' : '')).then(function (r) { return r.json(); })
+    .then(function (j) { tmFbPages = (j && j.pages) || []; return tmFbPages; }).catch(function () { tmFbPages = tmFbPages || []; return tmFbPages; });
+}
+function _fbIni(n) { return _tmE(String(n || '?').trim().charAt(0)); }
+function _fbTgHtml() {
+  var sel = _fbSel(), pages = tmFbPages || [], gs = fbGroups();
+  var selP = sel.pages || pages.filter(function (p) { return p.primary; }).map(function (p) { return p.id; });
+  var h = '<h4>דפים' + (pages.length > 1 ? '<button type="button" onclick="fbSelAll(\'p\')">סמן הכל</button>' : '') + '</h4>';
+  if (tmFbPages === null) h += '<div class="tc-help">טוען דפים…</div>';
+  else if (!pages.length) h += '<div class="tc-help">אין דף מחובר</div>';
+  h += pages.map(function (p) {
+    return '<label class="fb-op"><input type="checkbox" data-pg="' + _tmE(p.id) + '"' + (selP.indexOf(p.id) >= 0 ? ' checked' : '') + '>' +
+      (p.pic ? '<img src="' + _tmE(p.pic) + '" alt="">' : '<i class="fb-gi">' + _fbIni(p.name) + '</i>') +
+      '<span><b>' + _tmE(p.name) + '</b><small>' + (p.primary ? 'דף ראשי · ' : '') + 'פרסום אוטומטי</small></span></label>';
+  }).join('');
+  h += '<h4>קבוצות' + (gs.length > 1 ? '<button type="button" onclick="fbSelAll(\'g\')">סמן הכל</button>' : '') + '</h4>';
+  h += gs.map(function (g) {
+    return '<label class="fb-op"><input type="checkbox" data-gr="' + g.id + '"' + ((sel.groups || []).indexOf(g.id) >= 0 ? ' checked' : '') + '>' +
+      '<i class="fb-gi">' + _fbIni(g.name) + '</i><span><b>' + _tmE(g.name) + '</b><small>העתק והדבק בקבוצה</small></span>' +
+      '<button type="button" class="x" aria-label="הסר קבוצה" onclick="event.preventDefault();fbGroupDel(\'' + g.id + '\')">×</button></label>';
+  }).join('');
+  h += _fbAddOpen ? '<div class="fb-add"><input class="form-control" id="fb-gn" placeholder="שם הקבוצה (למשל: ועדי בתים ברעננה)">' +
+      '<input class="form-control" id="fb-gu" dir="ltr" placeholder="https://www.facebook.com/groups/...">' +
+      '<div class="tc-pb"><button type="button" class="btn btn-primary btn-sm" onclick="fbGroupAdd()">שמור קבוצה</button><button type="button" class="btn btn-secondary btn-sm" onclick="_fbAddOpen=false;_fbTgRender()">ביטול</button></div></div>'
+    : '<button type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start" onclick="_fbAddOpen=true;_fbTgRender();var x=document.getElementById(\'fb-gn\');if(x)x.focus()">+ הוספת קבוצה</button>';
+  return h;
+}
+function _fbSaveSel() {
+  var box = document.getElementById('fb-tg'); if (!box) return;
+  var p = [], g = [];
+  box.querySelectorAll('input[data-pg]').forEach(function (i) { if (i.checked) p.push(i.getAttribute('data-pg')); });
+  box.querySelectorAll('input[data-gr]').forEach(function (i) { if (i.checked) g.push(i.getAttribute('data-gr')); });
+  if (tmFbPages && tmFbPages.length) _tmSet('nep_fb_sel', { pages: p, groups: g }); else { var s0 = _fbSel(); s0.groups = g; _tmSet('nep_fb_sel', s0); }
+  _fbGoLabel();
+}
+function _fbTgRender() {
+  var box = document.getElementById('fb-tg'); if (!box) return;
+  box.innerHTML = _fbTgHtml();
+  box.querySelectorAll('input[type=checkbox]').forEach(function (i) { i.onchange = _fbSaveSel; });
+  _fbGoLabel();
+}
+function _fbPicked() {
+  var box = document.getElementById('fb-tg'), p = [], g = [];
+  if (box) {
+    box.querySelectorAll('input[data-pg]').forEach(function (i) { if (i.checked) p.push(i.getAttribute('data-pg')); });
+    box.querySelectorAll('input[data-gr]').forEach(function (i) { if (i.checked) g.push(i.getAttribute('data-gr')); });
+  }
+  return { pages: p, groups: g };
+}
+function _fbGoLabel() {
+  var b = document.getElementById('fb-go'); if (!b || b.disabled) return;
+  var k = _fbPicked(), n = k.pages.length + k.groups.length;
+  b.textContent = !n ? 'בחר דף או קבוצה' : k.pages.length ? 'פרסם' + (n > 1 ? ' ב-' + n : ' עכשיו') : 'המשך לקבוצות';
+}
+function fbSelAll(t) {
+  var box = document.getElementById('fb-tg'); if (!box) return;
+  var ins = box.querySelectorAll(t === 'p' ? 'input[data-pg]' : 'input[data-gr]'), all = true;
+  ins.forEach(function (i) { if (!i.checked) all = false; });
+  ins.forEach(function (i) { i.checked = !all; }); _fbSaveSel();
+}
+function fbGroupAdd() {
+  var n = (document.getElementById('fb-gn').value || '').trim(), u = (document.getElementById('fb-gu').value || '').trim();
+  if (!n) { showToast('חסר שם לקבוצה'); return; }
+  if (u && !/^https?:\/\//.test(u)) u = 'https://' + u;
+  if (u && !/facebook\.com\/groups\//i.test(u)) { showToast('זה לא קישור לקבוצה בפייסבוק (צריך להכיל facebook.com/groups/)'); return; }
+  if (!u) { showToast('חסר קישור לקבוצה'); return; }
+  _fbSaveSel();
+  var gs = fbGroups(), id = _tmNewId(); gs.push({ id: id, name: n, url: u }); _tmSet('nep_fb_groups', gs);
+  var sel = _fbSel(); sel.groups = (sel.groups || []).concat([id]); _tmSet('nep_fb_sel', sel);
+  _fbAddOpen = false; _fbTgRender();
+}
+function fbGroupDel(id) {
+  if (!confirm('להסיר את הקבוצה מהרשימה?')) return;
+  _fbSaveSel();
+  _tmSet('nep_fb_groups', fbGroups().filter(function (g) { return g.id !== id; }));
+  var sel = _fbSel(); sel.groups = (sel.groups || []).filter(function (x) { return x !== id; }); _tmSet('nep_fb_sel', sel);
+  _fbTgRender();
+}
 function teamFbOpen(id) {
   var d = tmDrafts().find(function (x) { return x.id === id; }); if (!d) return;
-  _fbD = id; _fbImg = null;
-  document.getElementById('fb-page').textContent = tmFb && tmFb.name ? 'יפורסם בדף: ' + tmFb.name : '';
+  _fbD = id; _fbImg = null; _fbAddOpen = false;
+  document.getElementById('fb-s1').hidden = false; document.getElementById('fb-s2').hidden = true;
+  document.getElementById('fb-page').textContent = 'סמן איפה לפרסם — אפשר כמה דפים וקבוצות בבת אחת.';
   document.getElementById('fb-text').value = d.text || '';
   document.getElementById('fb-ph').textContent = d.photo ? 'תמונה מומלצת: ' + d.photo : '';
   document.getElementById('fb-prev').innerHTML = ''; document.getElementById('fb-rm').hidden = true;
-  var b = document.getElementById('fb-go'); b.disabled = false; b.textContent = 'פרסם עכשיו';
+  var b = document.getElementById('fb-go'); b.disabled = false;
+  _fbTgRender();
   openModal('modal-fbpost');
+  tmLoadFbPages().then(function () { _fbTgRender(); });
 }
 function teamFbImg(input) {
   var f = (input.files || [])[0]; input.value = ''; if (!f) return;
@@ -12330,16 +12434,46 @@ function teamFbImg(input) {
 function teamFbImgRm() { _fbImg = null; document.getElementById('fb-prev').innerHTML = ''; document.getElementById('fb-rm').hidden = true; }
 function teamFbGo() {
   var msg = document.getElementById('fb-text').value.trim(); if (!msg) { showToast('הטקסט ריק'); return; }
+  var k = _fbPicked(); if (!k.pages.length && !k.groups.length) { showToast('סמן לפחות דף או קבוצה'); return; }
   if (/\[(להשלים|טלפון|מחיר)\]/.test(msg) && !confirm('בטקסט נשאר [להשלים] או [טלפון]. לפרסם בכל זאת?')) return;
-  var b = document.getElementById('fb-go'); b.disabled = true; b.textContent = 'מפרסם…';
-  fetch(RC_API + '/fb/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, image: _fbImg ? _fbImg.data : '', imageType: _fbImg ? _fbImg.type : '' }) })
-    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'שגיאה ' + r.status); return j; }); })
-    .then(function (j) {
+  _fbSaveSel();
+  var gs = fbGroups().filter(function (g) { return k.groups.indexOf(g.id) >= 0; });
+  var b = document.getElementById('fb-go'); b.disabled = true; b.textContent = k.pages.length ? 'מפרסם…' : 'רגע…';
+  var job = k.pages.length ? fetch(RC_API + '/fb/post', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: msg, pageIds: k.pages, image: _fbImg ? _fbImg.data : '', imageType: _fbImg ? _fbImg.type : '' }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok && !(j.results && j.results.length)) throw new Error(j.error || 'שגיאה ' + r.status); return j; }); })
+    : Promise.resolve({ results: [] });
+  job.then(function (j) {
+      var res = j.results || [], ok = res.filter(function (x) { return x.ok; });
       var dr = tmDrafts(), d = dr.find(function (x) { return x.id === _fbD; });
-      if (d) { d.text = msg; d.status = 'published'; d.pubAt = Date.now(); d.channel = 'facebook'; d.pubLink = j.link || ''; _tmSet('nep_agent_drafts', dr); }
-      closeModal('modal-fbpost'); showToast('פורסם בפייסבוק'); renderTeam();
+      if (d) {
+        d.text = msg; d.channel = 'facebook';
+        if (ok.length || gs.length) { d.status = 'published'; d.pubAt = Date.now(); }
+        d.pubLink = (ok[0] && ok[0].link) || d.pubLink || '';
+        d.pubTo = ok.map(function (x) { return x.name; }).concat(gs.map(function (g) { return g.name + ' (קבוצה)'; }));
+        _tmSet('nep_agent_drafts', dr);
+      }
+      renderTeam();
+      if (!gs.length && res.every(function (x) { return x.ok; })) { closeModal('modal-fbpost'); showToast(ok.length > 1 ? 'פורסם ב-' + ok.length + ' דפים' : 'פורסם בפייסבוק'); return; }
+      // שלב 2: תוצאות + קבוצות
+      document.getElementById('fb-res').innerHTML = res.map(function (x) {
+        return x.ok ? '✓ פורסם ב<b>' + _tmE(x.name) + '</b>' + (x.link ? ' · <a href="' + _tmE(x.link) + '" target="_blank" rel="noopener">צפה</a>' : '')
+          : '<span class="bad">✗ ' + _tmE(x.name) + ': ' + _tmE(x.error || 'נכשל') + '</span>';
+      }).join('<br>');
+      document.getElementById('fb-s2h').hidden = !gs.length;
+      document.getElementById('fb-gs').innerHTML = gs.map(function (g) {
+        return '<div class="fb-gr" id="fbg-' + g.id + '"><i class="fb-gi" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2,#eef0f3)">' + _fbIni(g.name) + '</i><span><b>' + _tmE(g.name) + '</b></span>' +
+          '<button type="button" class="btn btn-primary btn-sm" onclick="fbGroupShare(\'' + g.id + '\')">העתק ופתח</button></div>';
+      }).join('') + (gs.length && _fbImg ? '<p class="tc-help">את התמונה צריך לצרף ידנית בקבוצה.</p>' : '');
+      document.getElementById('fb-s1').hidden = true; document.getElementById('fb-s2').hidden = false;
     })
-    .catch(function (e) { b.disabled = false; b.textContent = 'פרסם עכשיו'; showToast(e.message || 'הפרסום נכשל'); });
+    .catch(function (e) { b.disabled = false; _fbGoLabel(); showToast(e.message || 'הפרסום נכשל'); });
+}
+function fbGroupShare(gid) {
+  var g = fbGroups().find(function (x) { return x.id === gid; }); if (!g) return;
+  var t = document.getElementById('fb-text').value;
+  var go = function () { window.open(g.url, '_blank', 'noopener'); var el = document.getElementById('fbg-' + gid); if (el) { el.classList.add('done'); var bt = el.querySelector('button'); if (bt) { bt.textContent = 'נפתח ✓ (שוב)'; bt.className = 'btn btn-secondary btn-sm'; } } };
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { showToast('הטקסט הועתק — הדבק בקבוצה'); go(); })
+    .catch(function () { showToast('לא הצלחתי להעתיק — העתק ידנית'); go(); });
 }
 var _tmCfgFor = '', _tmPhoto = null;
 function teamCfgOpen(id) {
@@ -13134,7 +13268,9 @@ function vatRepPdf(btn) {
       <div class="modal-title">פרסום בפייסבוק</div>
       <button class="modal-close" onclick="closeModal('modal-fbpost')" aria-label="סגור">×</button>
     </div>
+    <div id="fb-s1">
     <p class="tc-help" id="fb-page"></p>
+    <div class="fb-tg" id="fb-tg"></div>
     <textarea class="form-control" id="fb-text" rows="8" style="resize:vertical;font-size:15px;line-height:1.6"></textarea>
     <p class="tc-help" id="fb-ph" style="margin-top:8px"></p>
     <div class="tc-pb" style="margin:4px 0 10px">
@@ -13146,6 +13282,13 @@ function vatRepPdf(btn) {
       <button class="btn btn-secondary" onclick="closeModal('modal-fbpost')">ביטול</button>
       <button class="btn btn-primary" id="fb-go" onclick="teamFbGo()">פרסם עכשיו</button>
     </div></div>
+    </div>
+    <div id="fb-s2" hidden>
+      <div class="fb-res" id="fb-res"></div>
+      <p class="tc-help" id="fb-s2h">פייסבוק לא מאפשר לאפליקציות לפרסם בקבוצות. לכל קבוצה: לוחצים "העתק ופתח", ובקבוצה מדביקים (לחיצה ארוכה ← הדבק) ושולחים.</p>
+      <div class="fb-gs" id="fb-gs"></div>
+      <div class="modal-footer"><div><button class="btn btn-primary" onclick="closeModal('modal-fbpost')">סיום</button></div></div>
+    </div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-teamcfg">

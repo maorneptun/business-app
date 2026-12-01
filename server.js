@@ -1048,6 +1048,8 @@ const AGENTS = {
 - כשמבקשים לנתק את פייסבוק, או אומרים שהוא מחובר לדף הלא נכון — הצע disconnect_facebook ואחריו connect_facebook (שניהם באותה תשובה).
 - כשמבקשים לחבר את פייסבוק (או לפרסם כשהוא לא מחובר) — הצע connect_facebook. ב-reply הסבר שבלחיצה ייפתח חלון של פייסבוק להתחברות ובחירת הדף.
 - כשמבקשים לפרסם פוסט והדף מחובר — הצע publish_facebook עם title, text מלא ו-photo. בעל העסק יראה את הטקסט לפני הפרסום ויוכל לערוך ולצרף תמונה.
+- facebook.pages = הדפים שאפשר לפרסם בהם ישירות, facebook.groups = קבוצות ששמורות אצל בעל העסק. בחלון הפרסום הוא מסמן באילו דפים וקבוצות לפרסם, בבת אחת. אם ביקש דפים או קבוצות מסוימים — ציין אותם בשמם ב-reply.
+- בקבוצות פייסבוק לא מאפשר פרסום אוטומטי: בחלון יש כפתור "העתק ופתח" לכל קבוצה, והוא מדביק ושולח בעצמו. אם מבקשים "לפרסם בקבוצה" — הסבר את זה בקצרה. אפשר להתאים נוסח קצת שונה לקבוצות (פחות שיווקי, יותר אישי) אם ביקשו.
 - לעולם אל תכתוב שפרסמת — רק שהפוסט מוכן לפרסום ומחכה לאישור.
 הודעות תפוצה ב-SMS/וואטסאפ/מייל ללקוחות שלא אישרו קבלת פרסומות אסורות לפי החוק — אם מבקשים כזה, הזכר את זה בקצרה.`,
     actions: ['save_draft', 'add_reminder', 'plan_post', 'connect_facebook', 'disconnect_facebook', 'publish_facebook']
@@ -1194,6 +1196,7 @@ const FB_API = 'https://graph.facebook.com/' + (process.env.FB_GRAPH_VERSION ? p
 const FB_SCOPES = 'pages_show_list,pages_manage_posts,pages_read_engagement';
 let fbPageCache = null;
 let fbEnvTok = null;
+let fbPagesCache = null;
 const fbStates = new Map();
 async function fbCreds() {
   if (process.env.FB_PAGE_ID && process.env.FB_PAGE_TOKEN) {
@@ -1219,8 +1222,34 @@ const _fbHtml = (title, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head
 <style>body{font-family:system-ui,sans-serif;background:#f4f5f7;margin:0;padding:24px;color:#1d1d1f}.c{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:22px}a.b{display:block;background:#3F6FA8;color:#fff;text-decoration:none;border-radius:12px;padding:14px;margin-top:10px;text-align:center;font-weight:600}</style></head><body><div class="c">${body}</div></body></html>`;
 async function fbSavePage(p) {
   await db.collection('config').updateOne({ _id: 'fb' }, { $set: { pageId: p.id, name: p.name || '', token: p.access_token, at: new Date() } }, { upsert: true });
-  fbPageCache = null;
+  fbPageCache = null; fbPagesCache = null;
 }
+
+// כל הדפים שהאסימון הקבוע (משתמש מערכת) מנהל + הדף הראשי. האסימונים נשארים בשרת בלבד.
+async function fbPages(force) {
+  if (!force && fbPagesCache && Date.now() - fbPagesCache.at < 3600000) return fbPagesCache.pages;
+  const pages = [];
+  if (process.env.FB_PAGE_TOKEN) {
+    try {
+      const r = await fetch(FB_API + 'me/accounts?' + new URLSearchParams({ fields: 'id,name,access_token,picture{url}', limit: '100', access_token: process.env.FB_PAGE_TOKEN }).toString());
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) (j.data || []).forEach(p => { if (p.access_token) pages.push({ id: p.id, name: p.name || p.id, tok: p.access_token, pic: (p.picture && p.picture.data && p.picture.data.url) || '' }); });
+      else console.warn('FB me/accounts:', (j.error && j.error.message) || r.status);
+    } catch (e) { console.warn('FB me/accounts error:', e.message); }
+  }
+  const c = await fbCreds().catch(() => null);
+  if (c) {
+    const i = pages.findIndex(p => p.id === c.id);
+    const prim = i >= 0 ? pages.splice(i, 1)[0] : { id: c.id, name: c.name || '', tok: c.tok, pic: '' };
+    prim.primary = true; pages.unshift(prim);
+  }
+  fbPagesCache = { at: Date.now(), pages };
+  return pages;
+}
+app.get('/api/fb/pages', async (req, res) => {
+  try { const pages = await fbPages(req.query.refresh === '1'); res.json({ pages: pages.map(p => ({ id: p.id, name: p.name, pic: p.pic || '', primary: !!p.primary })) }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 
 app.get('/api/fb/status', async (req, res) => {
   const canConnect = !!(process.env.FB_APP_ID && process.env.FB_APP_SECRET);
@@ -1282,32 +1311,44 @@ app.get('/api/fbcb/pick', async (req, res) => {
   catch (e) { res.status(500).send(_fbHtml('שגיאה', '<h3>שמירה נכשלה</h3>')); }
 });
 app.post('/api/fb/disconnect', async (req, res) => {
-  try { if (db) await db.collection('config').deleteOne({ _id: 'fb' }); fbPageCache = null; res.json({ ok: true }); }
+  try { if (db) await db.collection('config').deleteOne({ _id: 'fb' }); fbPageCache = null; fbPagesCache = null; res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+async function fbPostOne(pageId, tok, message, b) {
+  let r;
+  if (typeof b.image === 'string' && b.image) {
+    const type = /^image\/(jpeg|png|webp)$/.test(String(b.imageType || '')) ? b.imageType : 'image/jpeg';
+    const fd = new FormData();
+    fd.append('caption', message);
+    fd.append('access_token', tok);
+    fd.append('source', new Blob([Buffer.from(b.image, 'base64')], { type }), 'photo.' + type.split('/')[1]);
+    r = await fetch(FB_API + encodeURIComponent(pageId) + '/photos', { method: 'POST', body: fd });
+  } else {
+    r = await fetch(FB_API + encodeURIComponent(pageId) + '/feed', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ message, access_token: tok }).toString() });
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'פייסבוק דחה את הפרסום');
+  const pid = j.post_id || j.id || '';
+  return pid ? 'https://www.facebook.com/' + pid : '';
+}
+// פרסום בכמה דפים במקביל — pageIds (ברירת מחדל: הדף הראשי). מחזיר תוצאה לכל דף.
 app.post('/api/fb/post', express.json({ limit: '15mb' }), async (req, res) => {
-  const c = await fbCreds().catch(() => null);
-  if (!c) return res.status(501).json({ error: 'פייסבוק לא מחובר' });
   try {
     const b = req.body || {};
     const message = String(b.message || '').trim();
     if (!message || message.length > 60000) return res.status(400).json({ error: 'טקסט לא תקין' });
-    let r;
-    if (typeof b.image === 'string' && b.image) {
-      const type = /^image\/(jpeg|png|webp)$/.test(String(b.imageType || '')) ? b.imageType : 'image/jpeg';
-      const fd = new FormData();
-      fd.append('caption', message);
-      fd.append('access_token', c.tok);
-      fd.append('source', new Blob([Buffer.from(b.image, 'base64')], { type }), 'photo.' + type.split('/')[1]);
-      r = await fetch(FB_API + encodeURIComponent(c.id) + '/photos', { method: 'POST', body: fd });
-    } else {
-      r = await fetch(FB_API + encodeURIComponent(c.id) + '/feed', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ message, access_token: c.tok }).toString() });
-    }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'פייסבוק דחה את הפרסום' });
-    const pid = j.post_id || j.id || '';
-    res.json({ ok: true, id: pid, link: pid ? 'https://www.facebook.com/' + pid : '' });
+    const pages = await fbPages();
+    if (!pages.length) return res.status(501).json({ error: 'פייסבוק לא מחובר' });
+    const want = Array.isArray(b.pageIds) && b.pageIds.length ? b.pageIds.map(String) : [pages[0].id];
+    const targets = want.map(id => pages.find(p => p.id === id)).filter(Boolean);
+    if (!targets.length) return res.status(400).json({ error: 'לא נבחר דף' });
+    const results = await Promise.all(targets.map(p => fbPostOne(p.id, p.tok, message, b)
+      .then(link => ({ id: p.id, name: p.name, ok: true, link }))
+      .catch(e => ({ id: p.id, name: p.name, ok: false, error: e.message }))));
+    const good = results.filter(x => x.ok);
+    if (!good.length) return res.status(502).json({ error: results.map(x => x.name + ': ' + x.error).join(' | '), results });
+    res.json({ ok: true, results, link: good[0].link || '' });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
