@@ -1326,6 +1326,83 @@ app.post('/api/fb/disconnect', async (req, res) => {
   try { if (db) await db.collection('config').deleteOne({ _id: 'fb' }); fbPageCache = null; fbPagesCache = null; res.json({ ok: true }); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+// ===== דאשבורד הדף: נתוני הדף, פוסטים ומעורבות, פוסטים מתוזמנים ותגובות =====
+const fbDashCache = new Map();
+async function fbG(path, q, tok) {
+  const r = await fetch(FB_API + path + '?' + new URLSearchParams(Object.assign({}, q, { access_token: tok })).toString());
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('שגיאת פייסבוק ' + r.status));
+  return j;
+}
+// מדדי חשיפה דורשים read_insights ושמות המדדים משתנים בין גרסאות — מנסים כמה ולוקחים את הראשון שעובד
+async function fbPostReach(postId, tok) {
+  for (const m of ['post_impressions_unique', 'post_total_media_view_unique', 'post_media_view']) {
+    try { const j = await fbG(postId + '/insights', { metric: m }, tok); const v = j.data && j.data[0] && j.data[0].values && j.data[0].values[0]; if (v && typeof v.value === 'number') return v.value; } catch (e) {}
+  }
+  return null;
+}
+app.get('/api/fb/dash', async (req, res) => {
+  try {
+    const pages = await fbPages();
+    if (!pages.length) return res.status(501).json({ error: 'פייסבוק לא מחובר' });
+    const pg = pages.find(p => p.id === String(req.query.page || '')) || pages[0];
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 7), 90);
+    const key = pg.id + ':' + days;
+    const hit = fbDashCache.get(key);
+    if (hit && req.query.refresh !== '1' && Date.now() - hit.at < 300000) return res.json(hit.data);
+    const tok = pg.tok, since = Math.floor(Date.now() / 1000) - days * 86400;
+    const warn = [];
+    const info = await fbG(pg.id, { fields: 'name,link,category,followers_count,fan_count,picture.width(160){url}' }, tok).catch(e => { warn.push(e.message); return {}; });
+    const pf = 'id,message,created_time,permalink_url,full_picture,status_type,shares,reactions.summary(total_count).limit(0),comments.order(reverse_chronological).summary(total_count).limit(3){id,message,created_time,from{name},like_count}';
+    let posts = [];
+    try { posts = (await fbG(pg.id + '/published_posts', { fields: pf, since: String(since), limit: '40' }, tok)).data || []; }
+    catch (e) { try { posts = (await fbG(pg.id + '/posts', { fields: pf, since: String(since), limit: '40' }, tok)).data || []; } catch (e2) { warn.push(e2.message); } }
+    const reach = await Promise.all(posts.slice(0, 25).map(p => fbPostReach(p.id, tok)));
+    const outPosts = posts.map((p, i) => ({
+      id: p.id, text: String(p.message || '').slice(0, 400), at: p.created_time, link: p.permalink_url || '', img: p.full_picture || '',
+      reactions: (p.reactions && p.reactions.summary && p.reactions.summary.total_count) || 0,
+      comments: (p.comments && p.comments.summary && p.comments.summary.total_count) || 0,
+      shares: (p.shares && p.shares.count) || 0, reach: i < 25 ? reach[i] : null,
+      recent: ((p.comments && p.comments.data) || []).map(c => ({ id: c.id, text: c.message || '', at: c.created_time, from: (c.from && c.from.name) || '', likes: c.like_count || 0 }))
+    }));
+    let scheduled = [];
+    try { scheduled = ((await fbG(pg.id + '/scheduled_posts', { fields: 'id,message,scheduled_publish_time,full_picture', limit: '50' }, tok)).data || [])
+      .map(p => ({ id: p.id, text: String(p.message || '').slice(0, 300), at: p.scheduled_publish_time ? new Date(p.scheduled_publish_time * 1000).toISOString() : '', img: p.full_picture || '' }))
+      .sort((a, b) => a.at < b.at ? -1 : 1); } catch (e) {}
+    const data = {
+      page: { id: pg.id, name: info.name || pg.name, link: info.link || '', category: info.category || '', followers: info.followers_count ?? null, fans: info.fan_count ?? null,
+        pic: (info.picture && info.picture.data && info.picture.data.url) || pg.pic || '' },
+      pages: pages.map(p => ({ id: p.id, name: p.name })), days, posts: outPosts, scheduled,
+      hasReach: reach.some(v => typeof v === 'number'), warn, at: new Date().toISOString()
+    };
+    fbDashCache.set(key, { at: Date.now(), data });
+    res.json(data);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+// ביטול פוסט מתוזמן / תשובה לתגובה — רק מכפתור שבעל העסק לוחץ עליו
+app.post('/api/fb/scheduled/delete', express.json(), async (req, res) => {
+  try {
+    const pages = await fbPages(), b = req.body || {};
+    const pg = pages.find(p => p.id === String(b.page || '')) || pages[0]; if (!pg) return res.status(501).json({ error: 'פייסבוק לא מחובר' });
+    if (!/^[\d_]+$/.test(String(b.id || '')) || String(b.id).split('_')[0] !== pg.id) return res.status(400).json({ error: 'מזהה לא תקין' });
+    const r = await fetch(FB_API + b.id + '?access_token=' + encodeURIComponent(pg.tok), { method: 'DELETE' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'המחיקה נכשלה' });
+    fbDashCache.clear(); res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post('/api/fb/reply', express.json(), async (req, res) => {
+  try {
+    const pages = await fbPages(), b = req.body || {};
+    const pg = pages.find(p => p.id === String(b.page || '')) || pages[0]; if (!pg) return res.status(501).json({ error: 'פייסבוק לא מחובר' });
+    const msg = String(b.message || '').trim();
+    if (!/^[\d_]+$/.test(String(b.id || '')) || !msg || msg.length > 8000) return res.status(400).json({ error: 'בקשה לא תקינה' });
+    const r = await fetch(FB_API + b.id + '/comments', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ message: msg, access_token: pg.tok }).toString() });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(502).json({ error: (j.error && j.error.message) || 'התגובה נכשלה' });
+    fbDashCache.clear(); res.json({ ok: true, id: j.id || '' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
 async function fbPostOne(pageId, tok, message, b) {
   let r;
   // תזמון בפייסבוק עצמו: 10 דקות עד 30 יום קדימה
@@ -1362,6 +1439,7 @@ app.post('/api/fb/post', express.json({ limit: '15mb' }), async (req, res) => {
     const results = await Promise.all(targets.map(p => fbPostOne(p.id, p.tok, message, b)
       .then(link => ({ id: p.id, name: p.name, ok: true, link }))
       .catch(e => ({ id: p.id, name: p.name, ok: false, error: e.message }))));
+    fbDashCache.clear();
     const good = results.filter(x => x.ok);
     if (!good.length) return res.status(502).json({ error: results.map(x => x.name + ': ' + x.error).join(' | '), results });
     res.json({ ok: true, results, link: good[0].link || '' });

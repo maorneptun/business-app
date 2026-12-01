@@ -645,6 +645,46 @@ html[data-dark] .tm-m.x{background:#3b1d1d;color:#f3b4b4}
 .tm-fb{font-size:13px;color:var(--text-muted);margin:-4px 2px 10px}
 .fb-prev img{max-width:100%;max-height:220px;border-radius:12px;display:block}
 #fb-rm[hidden]{display:none}
+.pd{display:flex;flex-direction:column;gap:14px}
+.pd-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px 18px}
+.pd-hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pd-hd img,.pd-hd .pd-ph{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--bg);flex:none}
+.pd-hd .pd-nm{flex:1;min-width:160px}
+.pd-hd .pd-nm b{font-size:20px;display:block}
+.pd-hd .pd-nm small{color:var(--text-muted);font-size:13px}
+.pd-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pd-rng{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px}
+.pd-rng button{border:0;background:none;font-family:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--text-muted)}
+.pd-rng button[aria-pressed=true]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pd-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.pd-k{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+.pd-k small{display:block;font-size:12.5px;color:var(--text-muted);margin-bottom:6px}
+.pd-k b{font-size:28px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.pd-k em{display:block;font-style:normal;font-size:12px;color:var(--text-muted);margin-top:2px}
+.pd-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px}
+.pd-h h3{margin:0;font-size:16px}
+.pd-h small{color:var(--text-muted);font-size:12.5px}
+.pd-ch{position:relative}
+.pd-ch svg{display:block;width:100%;height:auto;overflow:visible}
+.pd-tip{position:absolute;pointer-events:none;background:var(--text);color:var(--surface);font-size:12.5px;line-height:1.5;padding:7px 10px;border-radius:10px;white-space:nowrap;transform:translate(-50%,-100%);opacity:0;transition:opacity .1s;z-index:2}
+.pd-post{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.pd-post:first-of-type{border-top:0}
+.pd-post img,.pd-post .pd-noimg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:var(--bg)}
+.pd-post .pd-tx{flex:1;min-width:0}
+.pd-post p{margin:0 0 6px;font-size:14px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pd-m{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--text-muted);align-items:center}
+.pd-m b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.pd-m a{color:var(--accent);text-decoration:none}
+.pd-top{font-size:11px;font-weight:700;background:var(--accent-light,#e8eef6);color:var(--accent);border-radius:6px;padding:2px 6px}
+.pd-cm{padding:10px 0;border-top:1px solid var(--border);font-size:14px;line-height:1.5}
+.pd-cm:first-of-type{border-top:0}
+.pd-cm small{color:var(--text-muted);font-size:12px}
+.pd-rp{display:flex;gap:6px;margin-top:6px}
+.pd-rp input{flex:1}
+.pd-empty{color:var(--text-muted);font-size:14px;padding:6px 0}
+.pd-note{font-size:12.5px;color:var(--text-muted);line-height:1.6}
+.pd-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.pd-2{grid-template-columns:1fr}}
 .tm-cr{margin-top:8px;border-radius:12px;background:var(--bg);padding:10px 12px;font-size:13.5px;line-height:1.6}
 .tm-cr b{display:block;font-size:12.5px;color:var(--text-muted);font-weight:600;margin-bottom:2px}
 .tm-cr pre{white-space:pre-wrap;font-family:inherit;margin:0}
@@ -12096,7 +12136,8 @@ function tmCtx(id) {
   var dr = tmDrafts();
   return { activeEmployees: act.length, clients: cls.length, clientNames: cls.slice(0, 40).map(function (c) { return c.name; }),
     upcomingHolidays: _tmUpcoming(),
-    facebook: tmFb && tmFb.connected ? { connected: true, page: tmFb.name || '', pages: (tmFbPages || []).map(function (p) { return p.name; }), groups: fbGroups().map(function (g) { return g.name; }) } : { connected: false },
+    facebook: tmFb && tmFb.connected ? { connected: true, page: tmFb.name || '', pages: (tmFbPages || []).map(function (p) { return p.name; }), groups: fbGroups().map(function (g) { return g.name; }),
+      stats: _pd.data ? { followers: _pd.data.page.followers, days: _pd.data.days, posts: _pd.data.posts.slice(0, 20).map(function (p) { return { date: String(p.at).slice(0, 10), text: p.text.slice(0, 90), reactions: p.reactions, comments: p.comments, shares: p.shares, reach: p.reach }; }) } : null } : { connected: false },
     plannedPosts: dr.filter(function (d) { return d.status === 'scheduled' && d.date >= todayISO(); }).map(function (d) { return { date: d.date, channel: d.channel, title: d.title }; }).slice(0, 40),
     recentlyPublished: dr.filter(function (d) { return d.status === 'published'; }).slice(-10).map(function (d) { return d.title; }) };
 }
@@ -12131,7 +12172,9 @@ function renderTeam() {
   var chats = tmChats(), dr = tmDrafts();
   var h = '<div class="tm-seg sm-seg" role="tablist">' +
     '<button type="button" aria-pressed="' + (teamTab === 'team') + '" onclick="teamTab=\'team\';renderTeam()">הצוות</button>' +
-    '<button type="button" aria-pressed="' + (teamTab === 'drafts') + '" onclick="teamTab=\'drafts\';renderTeam()">תוצרים' + (dr.length ? ' (' + dr.length + ')' : '') + '</button></div>';
+    '<button type="button" aria-pressed="' + (teamTab === 'drafts') + '" onclick="teamTab=\'drafts\';renderTeam()">תוצרים' + (dr.length ? ' (' + dr.length + ')' : '') + '</button>' +
+    '<button type="button" aria-pressed="' + (teamTab === 'page') + '" onclick="teamTab=\'page\';renderTeam()">דף הפייסבוק</button></div>';
+  if (teamTab === 'page') { body.innerHTML = h + '<div id="pd-root"></div>'; pdRender(); return; }
   if (teamTab === 'team') {
     h += '<div class="tm-cards">' + TEAM.map(function (a) {
       var p = tmProf(a.id), c = chats[a.id] || [], last = c.length ? c[c.length - 1] : null;
@@ -12177,7 +12220,7 @@ function _tmActBtn(a) { return { disconnect_facebook: 'נתק', connect_facebook
 function _tmChatHtml() {
   var ag = _tmAg(teamCur), p = tmProf(teamCur), msgs = tmChats()[teamCur] || [];
   var h = '<div class="tm-top"><button type="button" class="tm-back btn btn-secondary btn-sm" onclick="teamOpen(null)">→ חזרה לצוות</button>' +
-    '<span class="tm-tb">' + (ag.id === 'mk' ? '<button type="button" class="btn btn-secondary btn-sm" onclick="fbGroupsOpen()">קבוצות פייסבוק' + (fbGroups().length ? ' (' + fbGroups().length + ')' : '') + '</button>' : '') + '<button type="button" class="btn btn-secondary btn-sm" onclick="teamCfgOpen(\'' + ag.id + '\')">פרופיל והנחיות</button>' +
+    '<span class="tm-tb">' + (ag.id === 'mk' ? '<button type="button" class="btn btn-secondary btn-sm" onclick="teamOpen(null);teamTab=\'page\';renderTeam()">ניהול הדף</button><button type="button" class="btn btn-secondary btn-sm" onclick="fbGroupsOpen()">קבוצות פייסבוק' + (fbGroups().length ? ' (' + fbGroups().length + ')' : '') + '</button>' : '') + '<button type="button" class="btn btn-secondary btn-sm" onclick="teamCfgOpen(\'' + ag.id + '\')">פרופיל והנחיות</button>' +
     ((tmSess()[teamCur] || []).length ? '<button type="button" class="btn btn-secondary btn-sm" aria-pressed="' + teamShowSess + '" onclick="teamSessToggle()">שיחות</button>' : '') +
     (msgs.length ? '<button type="button" class="btn btn-primary btn-sm" onclick="teamClear()">+ שיחה חדשה</button>' : '') + '</span></div>';
   if (teamShowSess) return h + '<div class="tm-top" style="margin:0"><b>כל השיחות עם ' + _tmE(p.label) + '</b><button type="button" class="btn btn-secondary btn-sm" onclick="teamSessToggle()">חזרה לשיחה</button></div>' + _tmSessHtml(0);
@@ -12461,6 +12504,112 @@ function fbGroupDel(id) {
   _tmSet('nep_fb_groups', fbGroups().filter(function (g) { return g.id !== id; }));
   var sel = _fbSel(); sel.groups = (sel.groups || []).filter(function (x) { return x !== id; }); _tmSet('nep_fb_sel', sel);
   _fbTgRender();
+}
+/* ===== ניהול הדף: דאשבורד פעילות ומעורבות ===== */
+var _pd = { data: null, page: '', days: 30, loading: false, err: '' };
+function _pdN(n) { return n == null ? '—' : n >= 10000 ? (Math.round(n / 100) / 10) + 'K' : Number(n).toLocaleString('he-IL'); }
+function _pdD(iso, withTime) { if (!iso) return ''; var d = new Date(iso); return d.getDate() + '.' + (d.getMonth() + 1) + (withTime ? ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''); }
+function _pdEng(p) { return (p.reactions || 0) + (p.comments || 0) + (p.shares || 0); }
+function pdLoad(refresh) {
+  _pd.loading = true; _pd.err = ''; pdRender();
+  fetch(RC_API + '/fb/dash?days=' + _pd.days + (_pd.page ? '&page=' + encodeURIComponent(_pd.page) : '') + (refresh ? '&refresh=1' : ''))
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'שגיאה ' + r.status); return j; }); })
+    .then(function (j) { _pd.data = j; _pd.page = j.page.id; })
+    .catch(function (e) { _pd.err = e.message || 'לא הצלחתי לטעון'; })
+    .then(function () { _pd.loading = false; pdRender(); });
+}
+function pdRender() {
+  var root = document.getElementById('pd-root'); if (!root) return;
+  var d = _pd.data;
+  if (!d && !_pd.loading && !_pd.err) { pdLoad(); return; }
+  if (!d) { root.innerHTML = '<div class="pd-card">' + (_pd.err ? '<div class="pd-empty">' + _tmE(_pd.err) + '</div><button class="btn btn-secondary btn-sm" onclick="pdLoad(1)">נסה שוב</button>' : '<div class="pd-empty">טוען את נתוני הדף…</div>') + '</div>'; return; }
+  var P = d.posts || [], pg = d.page;
+  var eng = P.reduce(function (n, p) { return n + _pdEng(p); }, 0), avg = P.length ? Math.round(eng / P.length * 10) / 10 : 0;
+  var reachT = P.reduce(function (n, p) { return n + (p.reach || 0); }, 0);
+  var top = P.slice().sort(function (a, b) { return _pdEng(b) - _pdEng(a); });
+  var topIds = top.slice(0, 3).filter(function (p) { return _pdEng(p) > 0; }).map(function (p) { return p.id; });
+  var h = '<div class="pd">';
+  // header
+  h += '<div class="pd-card pd-hd">' + (pg.pic ? '<img src="' + _tmE(pg.pic) + '" alt="">' : '<span class="pd-ph"></span>') +
+    '<div class="pd-nm"><b>' + _tmE(pg.name) + '</b><small>' + _tmE(pg.category || 'דף עסקי') + (pg.link ? ' · <a href="' + _tmE(pg.link) + '" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none">פתח בפייסבוק</a>' : '') + '</small></div>' +
+    '<div class="pd-bar">' + ((d.pages || []).length > 1 ? '<select class="form-control" style="width:auto" onchange="_pd.page=this.value;_pd.data=null;pdLoad()">' + d.pages.map(function (x) { return '<option value="' + _tmE(x.id) + '"' + (x.id === pg.id ? ' selected' : '') + '>' + _tmE(x.name) + '</option>'; }).join('') + '</select>' : '') +
+    '<div class="pd-rng">' + [7, 30, 90].map(function (n) { return '<button type="button" aria-pressed="' + (d.days === n) + '" onclick="_pd.days=' + n + ';pdLoad()">' + n + ' ימים</button>'; }).join('') + '</div>' +
+    '<button type="button" class="btn btn-secondary btn-sm" onclick="pdLoad(1)"' + (_pd.loading ? ' disabled' : '') + '>' + (_pd.loading ? 'מרענן…' : 'רענון') + '</button>' +
+    '<button type="button" class="btn btn-primary btn-sm" onclick="teamOpen(\'mk\')">פוסט חדש עם מיכל</button></div></div>';
+  // KPIs
+  h += '<div class="pd-kpi">' +
+    '<div class="pd-k"><small>עוקבים</small><b>' + _pdN(pg.followers) + '</b>' + (pg.fans != null ? '<em>' + _pdN(pg.fans) + ' לייקים לדף</em>' : '') + '</div>' +
+    '<div class="pd-k"><small>פוסטים ב-' + d.days + ' ימים</small><b>' + P.length + '</b><em>' + (d.scheduled || []).length + ' מתוזמנים</em></div>' +
+    '<div class="pd-k"><small>מעורבות</small><b>' + _pdN(eng) + '</b><em>לייקים, תגובות ושיתופים</em></div>' +
+    '<div class="pd-k"><small>ממוצע לפוסט</small><b>' + _pdN(avg) + '</b><em>אינטראקציות</em></div>' +
+    (d.hasReach ? '<div class="pd-k"><small>חשיפה</small><b>' + _pdN(reachT) + '</b><em>אנשים שראו את הפוסטים</em></div>' : '') + '</div>';
+  // chart
+  var cp = P.slice(0, 20).reverse();
+  h += '<div class="pd-card"><div class="pd-h"><h3>מעורבות לפי פוסט</h3><small>' + (cp.length ? 'מהישן לחדש · עבור עם העכבר על עמודה' : '') + '</small></div>';
+  if (!cp.length) h += '<div class="pd-empty">אין פוסטים בתקופה הזו. אפשר לבקש ממיכל לוח פרסום.</div>';
+  else {
+    var W = Math.min(900, Math.max(300, (root.clientWidth || 720) - 36)), H = W < 500 ? 200 : 220, L = 34, B = 26, T = 10, max = Math.max.apply(null, cp.map(_pdEng).concat([4]));
+    var step = Math.pow(10, Math.floor(Math.log10(max))), nice = Math.ceil(max / step) * step; if (nice / step < 3) { step /= 2; }
+    var bw = (W - L) / cp.length, barW = Math.max(6, Math.min(34, bw - 8)), sv = '';
+    for (var v = 0; v <= nice + 1e-9; v += step) { var y = T + (H - T - B) * (1 - v / nice); sv += '<line x1="' + L + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--border)" stroke-width="1"/><text x="' + (L - 6) + '" y="' + (y + 4) + '" font-size="11" fill="var(--text-muted)" text-anchor="end">' + _pdN(Math.round(v)) + '</text>'; }
+    cp.forEach(function (p, i) {
+      var e = _pdEng(p), x = L + i * bw + (bw - barW) / 2, hgt = Math.max(e ? 2 : 0, (H - T - B) * e / nice), y0 = H - B;
+      var r = Math.min(4, barW / 2, hgt);
+      var path = hgt ? 'M' + x + ',' + y0 + 'V' + (y0 - hgt + r) + 'Q' + x + ',' + (y0 - hgt) + ' ' + (x + r) + ',' + (y0 - hgt) + 'H' + (x + barW - r) + 'Q' + (x + barW) + ',' + (y0 - hgt) + ' ' + (x + barW) + ',' + (y0 - hgt + r) + 'V' + y0 + 'Z' : '';
+      sv += '<g class="pd-b" data-i="' + i + '"><rect x="' + (L + i * bw) + '" y="' + T + '" width="' + bw + '" height="' + (H - T) + '" fill="transparent"/>' + (path ? '<path d="' + path + '" fill="var(--accent)"/>' : '') +
+        ((cp.length <= (W < 500 ? 6 : 12) || i % Math.ceil(cp.length / (W < 500 ? 5 : 10)) === 0) ? '<text x="' + (x + barW / 2) + '" y="' + (H - 8) + '" font-size="11" fill="var(--text-muted)" text-anchor="middle">' + _pdD(p.at) + '</text>' : '') + '</g>';
+    });
+    h += '<div class="pd-ch" id="pd-ch"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="מעורבות לפי פוסט">' + sv + '<line x1="' + L + '" x2="' + W + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="var(--border-strong,var(--border))"/></svg><div class="pd-tip" id="pd-tip"></div></div>';
+  }
+  h += '</div>';
+  // posts + side
+  h += '<div class="pd-2"><div class="pd-card"><div class="pd-h"><h3>פוסטים</h3><small>' + P.length + ' בתקופה</small></div>' + (P.length ? P.slice(0, _pd.all ? 100 : 6).map(function (p) {
+    return '<div class="pd-post">' + (p.img ? '<img loading="lazy" src="' + _tmE(p.img) + '" alt="">' : '<span class="pd-noimg"></span>') + '<div class="pd-tx"><p>' + (topIds.indexOf(p.id) >= 0 ? '<span class="pd-top">מוביל</span> ' : '') + _tmE(p.text || '(פוסט בלי טקסט)') + '</p>' +
+      '<div class="pd-m"><span>' + _pdD(p.at, 1) + '</span><span><b>' + _pdN(p.reactions) + '</b> לייקים</span><span><b>' + _pdN(p.comments) + '</b> תגובות</span><span><b>' + _pdN(p.shares) + '</b> שיתופים</span>' +
+      (p.reach != null ? '<span><b>' + _pdN(p.reach) + '</b> חשיפה</span>' : '') + (p.link ? '<a href="' + _tmE(p.link) + '" target="_blank" rel="noopener">פתח</a>' : '') + '</div></div></div>';
+  }).join('') + (P.length > 6 ? '<button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="_pd.all=!_pd.all;pdRender()">' + (_pd.all ? 'פחות' : 'כל ' + P.length + ' הפוסטים') + '</button>' : '') : '<div class="pd-empty">אין פוסטים בתקופה.</div>') + '</div>';
+  // side: scheduled + comments
+  var sch = d.scheduled || [], local = tmDrafts().filter(function (x) { return x.status === 'scheduled' && !x.fbSched && x.date >= todayISO(); }).sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+  h += '<div style="display:flex;flex-direction:column;gap:14px"><div class="pd-card"><div class="pd-h"><h3>מתוזמנים בדף</h3><small>יעלו אוטומטית</small></div>' + (sch.length ? sch.map(function (p) {
+    return '<div class="pd-cm"><small>' + _pdD(p.at, 1) + '</small><div style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + _tmE(p.text) + '</div><div class="pd-m" style="margin-top:4px"><a href="#" onclick="pdCancel(\'' + _tmE(p.id) + '\');return false" style="color:var(--danger)">בטל תזמון</a></div></div>';
+  }).join('') : '<div class="pd-empty">אין פוסטים מתוזמנים.</div>') +
+    (local.length ? '<div class="pd-h" style="margin:14px 0 4px"><h3 style="font-size:14px">בלוח של מיכל (תזכורת)</h3><small>' + local.length + '</small></div>' + local.slice(0, 6).map(function (x) { return '<div class="pd-cm"><small>' + _skFmt(x.date) + ' ' + (x.time || '') + ' · ' + _tmE(_tmWhere(x)) + '</small><div>' + _tmE(x.title) + '</div></div>'; }).join('') : '') + '</div>';
+  var cms = []; P.forEach(function (p) { (p.recent || []).forEach(function (c) { cms.push({ c: c, p: p }); }); });
+  cms.sort(function (a, b) { return a.c.at < b.c.at ? 1 : -1; });
+  h += '<div class="pd-card"><div class="pd-h"><h3>תגובות אחרונות</h3><small>אפשר לענות מכאן</small></div>' + (cms.length ? cms.slice(0, 10).map(function (x, i) {
+    return '<div class="pd-cm"><small>' + _tmE(x.c.from || 'גולש') + ' · ' + _pdD(x.c.at, 1) + '</small><div>' + _tmE(x.c.text) + '</div>' +
+      '<div class="pd-rp"><input class="form-control" id="pd-r' + i + '" placeholder="תשובה בשם הדף…"><button type="button" class="btn btn-secondary btn-sm" onclick="pdReply(\'' + _tmE(x.c.id) + '\',' + i + ')">שלח</button></div></div>';
+  }).join('') : '<div class="pd-empty">אין תגובות חדשות.</div>') + '</div></div></div>';
+  if (!d.hasReach && P.length) h += '<div class="pd-note">חשיפה (כמה אנשים ראו כל פוסט) לא זמינה עם ההרשאות הנוכחיות. כדי להציג אותה: בתיק העסקי ← משתמשי מערכת ← Michal ← יצירת אסימון חדש, מסמנים גם read_insights, ומחליפים את FB_PAGE_TOKEN ב-Render.</div>';
+  h += '<div class="pd-note">עודכן ' + _pdD(d.at, 1) + '</div></div>';
+  root.innerHTML = h;
+  // tooltip
+  var ch = document.getElementById('pd-ch'), tip = document.getElementById('pd-tip');
+  if (ch) ch.querySelectorAll('.pd-b').forEach(function (g) {
+    var p = cp[+g.getAttribute('data-i')];
+    g.addEventListener('mouseenter', function () {
+      var r = g.getBoundingClientRect(), rc = ch.getBoundingClientRect();
+      tip.innerHTML = '<b>' + _pdD(p.at, 1) + '</b> · ' + _pdEng(p) + ' אינטראקציות<br>' + p.reactions + ' לייקים · ' + p.comments + ' תגובות · ' + p.shares + ' שיתופים' + (p.reach != null ? '<br>' + _pdN(p.reach) + ' חשיפה' : '') + '<br><span style="opacity:.75">' + _tmE(String(p.text || '').slice(0, 40)) + (p.text.length > 40 ? '…' : '') + '</span>';
+      tip.style.left = (r.left - rc.left + r.width / 2) + 'px'; tip.style.top = '8px'; tip.style.opacity = 1;
+      var pth = g.querySelector('path'); if (pth) pth.setAttribute('fill-opacity', '.8');
+    });
+    g.addEventListener('mouseleave', function () { tip.style.opacity = 0; var pth = g.querySelector('path'); if (pth) pth.removeAttribute('fill-opacity'); });
+    g.addEventListener('click', function () { if (p.link) window.open(p.link, '_blank', 'noopener'); });
+  });
+}
+function pdCancel(id) {
+  if (!confirm('לבטל את הפוסט המתוזמן? הוא יימחק מפייסבוק ולא יעלה.')) return;
+  fetch(RC_API + '/fb/scheduled/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id, page: _pd.page }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'שגיאה'); }); })
+    .then(function () { var dr = tmDrafts(); dr.forEach(function (x) { if (x.fbSched && x.fbPostId === id) { x.fbSched = false; } }); _tmSet('nep_agent_drafts', dr); showToast('התזמון בוטל'); pdLoad(1); })
+    .catch(function (e) { showToast(e.message || 'הביטול נכשל'); });
+}
+function pdReply(cid, i) {
+  var el = document.getElementById('pd-r' + i), msg = el && el.value.trim(); if (!msg) return;
+  fetch(RC_API + '/fb/reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: cid, message: msg, page: _pd.page }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'שגיאה'); }); })
+    .then(function () { el.value = ''; showToast('התגובה נשלחה'); })
+    .catch(function (e) { showToast(e.message || 'השליחה נכשלה'); });
 }
 /* ===== הקבוצות שלי — ייבוא מדף הקבוצות של פייסבוק (העתק-הדבק), כי פייסבוק לא נותן לאפליקציות לקרוא את הרשימה ===== */
 var _fgFound = null, _fgFromPub = false, _fgQ = '';
