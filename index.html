@@ -645,6 +645,18 @@ html[data-dark] .tm-m.x{background:#3b1d1d;color:#f3b4b4}
 .tm-fb{font-size:13px;color:var(--text-muted);margin:-4px 2px 10px}
 .fb-prev img{max-width:100%;max-height:220px;border-radius:12px;display:block}
 #fb-rm[hidden]{display:none}
+.fg-paste{min-height:90px;border:2px dashed var(--border);border-radius:14px;padding:14px;color:var(--text-muted);font-size:14px;line-height:1.6;outline:none;overflow:auto;max-height:160px}
+.fg-paste:focus{border-color:var(--primary)}
+.fg-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin:8px 0}
+.fg-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:9px 12px;background:var(--surface)}
+.fg-row span{flex:1;min-width:0}
+.fg-row b{display:block;font-weight:500;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-row small{color:var(--text-muted);font-size:12px}
+.fg-row a{font-size:13px;color:var(--primary);text-decoration:none;white-space:nowrap}
+.fg-row .x{border:0;background:none;color:var(--text-muted);font-size:18px;cursor:pointer;padding:0 4px}
+.fg-row input{width:18px;height:18px;accent-color:var(--primary);margin:0}
+.fg-h{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--text-muted);font-weight:600}
+.fg-h button{border:0;background:none;color:var(--primary);font-family:inherit;font-size:13px;cursor:pointer}
 .fb-tg{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}
 .fb-tg h4{margin:6px 2px 0;font-size:13px;color:var(--text-muted);font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .fb-tg h4 button{border:0;background:none;color:var(--primary);font-family:inherit;font-size:13px;cursor:pointer;padding:2px 4px}
@@ -12105,6 +12117,8 @@ function renderTeam() {
           last ? '<small>' + _tmE(String(last.content || '').slice(0, 70)) + '</small>' : '<small>עוד לא דיברתם</small>') + '</button>';
     }).join('') + '</div>';
     var cfg = tmCfg();
+    var fgN = fbGroups().length;
+    h += '<button type="button" class="tm-biz" style="margin-bottom:10px" onclick="fbGroupsOpen()"><b>הקבוצות שלי בפייסבוק' + (fgN ? ' (' + fgN + ')' : '') + '</b><span>' + (fgN ? fbGroups().slice(0, 4).map(function (g) { return _tmE(g.name); }).join(' · ') + (fgN > 4 ? ' ועוד ' + (fgN - 4) : '') : 'ייבוא הקבוצות שאתה חבר בהן, כדי שמיכל תוכל להכין פוסטים בשבילן') + '</span></button>';
     h += '<button type="button" class="tm-biz" onclick="teamCfgOpen(\'\')"><b>על העסק</b><span>' + (cfg.business ? _tmE(cfg.business.slice(0, 90)) + '…' : 'ספר לצוות מה העסק עושה, אזורים, מחירים וסגנון. הם ישתמשו בזה בכל משימה.') + '</span></button>';
   } else {
     h += '<div class="tm-fb">' + (tmFb && tmFb.connected ? 'מחובר לפייסבוק: <b>' + _tmE(tmFb.name || '') + '</b>' + (tmFbPages && tmFbPages.length > 1 ? ' ועוד ' + (tmFbPages.length - 1) + ' דפים' : '') + (fbGroups().length ? ' · ' + fbGroups().length + ' קבוצות שמורות' : '') : tmFb && tmFb.error ? 'פייסבוק: ' + _tmE(tmFb.error) : 'פייסבוק לא מחובר — אפשר לבקש ממיכל לחבר אותו') + '</div>';
@@ -12358,7 +12372,7 @@ function _fbTgHtml() {
   h += _fbAddOpen ? '<div class="fb-add"><input class="form-control" id="fb-gn" placeholder="שם הקבוצה (למשל: ועדי בתים ברעננה)">' +
       '<input class="form-control" id="fb-gu" dir="ltr" placeholder="https://www.facebook.com/groups/...">' +
       '<div class="tc-pb"><button type="button" class="btn btn-primary btn-sm" onclick="fbGroupAdd()">שמור קבוצה</button><button type="button" class="btn btn-secondary btn-sm" onclick="_fbAddOpen=false;_fbTgRender()">ביטול</button></div></div>'
-    : '<button type="button" class="btn btn-secondary btn-sm" style="align-self:flex-start" onclick="_fbAddOpen=true;_fbTgRender();var x=document.getElementById(\'fb-gn\');if(x)x.focus()">+ הוספת קבוצה</button>';
+    : '<div class="tc-pb"><button type="button" class="btn btn-secondary btn-sm" onclick="fbGroupsOpen(1)">ייבוא הקבוצות שלי</button><button type="button" class="btn btn-secondary btn-sm" onclick="_fbAddOpen=true;_fbTgRender();var x=document.getElementById(\'fb-gn\');if(x)x.focus()">+ קבוצה ידנית</button></div>';
   return h;
 }
 function _fbSaveSel() {
@@ -12411,6 +12425,85 @@ function fbGroupDel(id) {
   _tmSet('nep_fb_groups', fbGroups().filter(function (g) { return g.id !== id; }));
   var sel = _fbSel(); sel.groups = (sel.groups || []).filter(function (x) { return x !== id; }); _tmSet('nep_fb_sel', sel);
   _fbTgRender();
+}
+/* ===== הקבוצות שלי — ייבוא מדף הקבוצות של פייסבוק (העתק-הדבק), כי פייסבוק לא נותן לאפליקציות לקרוא את הרשימה ===== */
+var _fgFound = null, _fgFromPub = false, _fgQ = '';
+var FG_SKIP = { joins: 1, feed: 1, discover: 1, create: 1, notifications: 1, search: 1, your_groups: 1, joined: 1, category: 1 };
+function _fgId(href) {
+  var h0 = String(href || ''); if (!/^(https?:)?\/\/([a-z]+\.)?facebook\.com\//i.test(h0) && h0.charAt(0) !== '/') return '';
+  var m = h0.match(/\/groups\/([^\/?#&\s"']+)/i);
+  if (!m) return '';
+  var id = decodeURIComponent(m[1]); return FG_SKIP[id.toLowerCase()] ? '' : id;
+}
+function _fgParse(html, text) {
+  var out = [], seen = {};
+  var add = function (id, name) {
+    if (!id) return; name = String(name || '').replace(/\s+/g, ' ').trim();
+    if (/^(פעיל|הצטרפת|Last active|You joined|View group|הצג קבוצה|צפה בקבוצה|עוד|More)/i.test(name) || name.length < 2) name = '';
+    if (seen[id]) { if (!seen[id].name && name) seen[id].name = name; return; }
+    seen[id] = { id: id, name: name, url: 'https://www.facebook.com/groups/' + encodeURIComponent(id) + '/' }; out.push(seen[id]);
+  };
+  if (html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('a[href]').forEach(function (a) { add(_fgId(a.getAttribute('href')), a.textContent); });
+  }
+  (String(text || '').match(/https?:\/\/(?:www\.|m\.|web\.)?facebook\.com\/groups\/[^\s"'<>]+/gi) || []).forEach(function (u) { add(_fgId(u), ''); });
+  out.forEach(function (g) { if (!g.name) g.name = /^\d+$/.test(g.id) ? 'קבוצה ' + g.id : g.id.replace(/[._-]+/g, ' '); });
+  return out;
+}
+function fbGroupsOpen(fromPub) { _fgFromPub = !!fromPub; _fgFound = null; _fgQ = ''; if (fromPub) closeModal('modal-fbpost'); _fgRender(); openModal('modal-fbgroups'); }
+function _fgRender() {
+  var b = document.getElementById('fg-body'); if (!b) return;
+  var gs = fbGroups(), h = '';
+  if (_fgFound) {
+    var ex = {}; gs.forEach(function (g) { ex[_fgId(g.url) || g.id] = 1; });
+    var nw = _fgFound.filter(function (g) { return !ex[g.id]; });
+    h += '<p class="tc-help">נמצאו ' + _fgFound.length + ' קבוצות' + (nw.length < _fgFound.length ? ' (' + (_fgFound.length - nw.length) + ' כבר שמורות)' : '') + '. סמן מה לשמור:</p>';
+    h += '<div class="fg-h"><span>' + nw.length + ' חדשות</span><button type="button" onclick="fgAll()">סמן/בטל הכל</button></div>';
+    h += '<div class="fg-list" id="fg-new">' + nw.map(function (g, i) {
+      return '<label class="fg-row"><input type="checkbox" checked data-i="' + _fgFound.indexOf(g) + '"><span><b>' + _tmE(g.name) + '</b><small dir="ltr">' + _tmE(g.url.replace('https://www.', '')) + '</small></span></label>';
+    }).join('') + '</div>';
+    h += '<div class="modal-footer"><div><button class="btn btn-secondary" onclick="_fgFound=null;_fgRender()">חזרה</button><button class="btn btn-primary" onclick="fgSave()"' + (nw.length ? '' : ' disabled') + '>שמור קבוצות</button></div></div>';
+    b.innerHTML = h; return;
+  }
+  h += '<div class="tc-help" style="line-height:1.7"><b>ייבוא מפייסבוק (פעם אחת):</b><br>1. פתח <a href="https://www.facebook.com/groups/joins/" target="_blank" rel="noopener">את רשימת הקבוצות שלך בפייסבוק</a> וגלול עד הסוף.<br>2. לחץ <b>Ctrl+A</b> ואז <b>Ctrl+C</b>.<br>3. לחץ על המסגרת כאן ו-<b>Ctrl+V</b>.</div>';
+  h += '<div class="fg-paste" id="fg-paste" contenteditable="true" role="textbox" aria-label="הדבק כאן" onpaste="fgPaste(event)">הדבק כאן (Ctrl+V)… אפשר גם להדביק קישורים לקבוצות, אחד בכל שורה.</div>';
+  if (gs.length) {
+    var q = _fgQ.trim().toLowerCase(), lst = gs.filter(function (g) { return !q || g.name.toLowerCase().indexOf(q) >= 0; });
+    h += '<div class="fg-h"><span>שמורות (' + gs.length + ')</span></div>';
+    if (gs.length > 8) h += '<input class="form-control" placeholder="חיפוש קבוצה…" value="' + _tmE(_fgQ) + '" oninput="_fgQ=this.value;_fgRenderList()" style="margin-top:6px">';
+    h += '<div class="fg-list" id="fg-saved">' + _fgSavedHtml(lst) + '</div>';
+  }
+  h += '<div class="modal-footer"><div>' + (_fgFromPub ? '<button class="btn btn-primary" onclick="closeModal(\'modal-fbgroups\');if(_fbD)teamFbOpen(_fbD)">חזרה לפרסום</button>' : '<button class="btn btn-primary" onclick="closeModal(\'modal-fbgroups\')">סגור</button>') + '</div></div>';
+  b.innerHTML = h;
+  var pz = document.getElementById('fg-paste');
+  if (pz) pz.addEventListener('focus', function () { if (pz.dataset.t !== '1') { pz.dataset.t = '1'; pz.textContent = ''; } });
+}
+function _fgSavedHtml(lst) {
+  return lst.map(function (g) {
+    return '<div class="fg-row"><span><b>' + _tmE(g.name) + '</b></span><a href="' + _tmE(g.url) + '" target="_blank" rel="noopener">פתח</a>' +
+      '<button type="button" class="x" aria-label="הסר" onclick="fgDel(\'' + g.id + '\')">×</button></div>';
+  }).join('') || '<div class="tc-help">לא נמצא</div>';
+}
+function _fgRenderList() { var el = document.getElementById('fg-saved'); if (!el) return; var q = _fgQ.trim().toLowerCase(); el.innerHTML = _fgSavedHtml(fbGroups().filter(function (g) { return !q || g.name.toLowerCase().indexOf(q) >= 0; })); }
+function fgPaste(e) {
+  e.preventDefault();
+  var cd = e.clipboardData || window.clipboardData; if (!cd) return;
+  var found = _fgParse(cd.getData('text/html'), cd.getData('text/plain') || cd.getData('text'));
+  if (!found.length) { showToast('לא מצאתי קבוצות. ודא שהעתקת מדף הקבוצות של פייסבוק (Ctrl+A ואז Ctrl+C)'); return; }
+  _fgFound = found; _fgRender();
+}
+function fgAll() { var ins = document.querySelectorAll('#fg-new input'), all = true; ins.forEach(function (i) { if (!i.checked) all = false; }); ins.forEach(function (i) { i.checked = !all; }); }
+function fgSave() {
+  var gs = fbGroups(), n = 0;
+  document.querySelectorAll('#fg-new input').forEach(function (i) { if (!i.checked) return; var g = _fgFound[+i.getAttribute('data-i')]; if (g) { gs.push({ id: _tmNewId(), name: g.name, url: g.url }); n++; } });
+  _tmSet('nep_fb_groups', gs); _fgFound = null; showToast(n + ' קבוצות נשמרו'); _fgRender(); renderTeam();
+}
+function fgDel(id) {
+  if (!confirm('להסיר את הקבוצה מהרשימה?')) return;
+  _tmSet('nep_fb_groups', fbGroups().filter(function (g) { return g.id !== id; }));
+  var sel = _fbSel(); sel.groups = (sel.groups || []).filter(function (x) { return x !== id; }); _tmSet('nep_fb_sel', sel);
+  _fgRender(); renderTeam();
 }
 function teamFbOpen(id) {
   var d = tmDrafts().find(function (x) { return x.id === id; }); if (!d) return;
@@ -13289,6 +13382,15 @@ function vatRepPdf(btn) {
       <div class="fb-gs" id="fb-gs"></div>
       <div class="modal-footer"><div><button class="btn btn-primary" onclick="closeModal('modal-fbpost')">סיום</button></div></div>
     </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-fbgroups">
+  <div class="modal" style="width:560px">
+    <div class="modal-header">
+      <div class="modal-title">הקבוצות שלי בפייסבוק</div>
+      <button class="modal-close" onclick="closeModal('modal-fbgroups')" aria-label="סגור">×</button>
+    </div>
+    <div id="fg-body"></div>
   </div>
 </div>
 <div class="modal-overlay" id="modal-teamcfg">
