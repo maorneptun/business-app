@@ -11265,6 +11265,24 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }
   function clientsOf(e) { return e ? (e.clients && e.clients.length ? e.clients : (e.client ? [e.client] : [])) : []; }
   function emp(id) { return employees.find(function (e) { return e.id === id; }); }
+  function allClients() {
+    var seen = {}, out = [];
+    function add(n) { n = String(n || '').trim(); if (n && !seen[n]) { seen[n] = 1; out.push(n); } }
+    try { (typeof clientsData !== 'undefined' ? clientsData : []).forEach(function (c) { add(c && c.name); }); } catch (e) {}
+    employees.forEach(function (e) { clientsOf(e).forEach(add); });
+    return out.sort(function (a, b) { return a.localeCompare(b, 'he'); });
+  }
+  function cliTiles() {
+    var q = norm(Q.qCli), list = allClients().filter(function (c) { return !q || norm(c).indexOf(q) >= 0; });
+    var h = list.slice(0, 80).map(function (c) {
+      return '<button class="qr-tile mid' + (Q.client === c ? ' on' : '') + '" data-v="' + E(c) + '" onclick="qrPick(\'client\', this.dataset.v)"><b>' + E(c) + '</b></button>';
+    }).join('');
+    var raw = String(Q.qCli || '').trim();
+    if (raw && !list.some(function (c) { return norm(c) === q; }))
+      h += '<button class="qr-tile mid dash" data-v="' + E(raw) + '" onclick="qrPick(\'client\', this.dataset.v)"><b>+ לקוח חדש: ' + E(raw) + '</b></button>';
+    if (!h) h = '<div style="grid-column:1/-1;color:#6B6B70;font-weight:700;padding:10px">אין לקוחות במערכת — כתוב שם לקוח בחיפוש</div>';
+    return h;
+  }
   function act() { return validEmployees().filter(function (e) { return e.status !== 'inactive'; }).sort(function (a, b) { return empName(a).localeCompare(empName(b), 'he'); }); }
   function defHours() {
     var e = emp(Q.empId);
@@ -11276,7 +11294,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // ---- פתיחה
   window.openQR = function (dateStr, mode) {
     Q = { empId: '', date: dateStr || todayISO(), client: '', replId: '', ext: '', noRepl: false, hours: null, paid: 'unpaid', amount: '', note: '',
-          open: null, qEmp: '', qRepl: '', allRepl: false, extMode: false, otherDate: false, mode: mode || 'repl' };
+          open: null, qEmp: '', qRepl: '', allRepl: false, extMode: false, otherDate: false, mode: mode || 'repl', qCli: '', allCli: false };
     document.getElementById('qr-title').textContent = Q.mode === 'abs' ? 'רישום חיסור' : 'חילוף מהיר';
     render(); openModal('modal-qr');
     setTimeout(function () { var s = document.getElementById('qr-s-emp'); if (s && window.innerWidth > 700) s.focus(); }, 80);
@@ -11342,10 +11360,15 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
       }).join('') + '</div><div class="qr-sub">תאריך אחר</div><input type="date" class="qr-input" value="' + E(Q.date) + '" onchange="qrPick(\'date\', this.value)">';
     } else if (k === 'client') {
       var cs = clientsOf(emp(Q.empId));
-      if (cs.length) h += '<div class="qr-grid">' + cs.map(function (c) {
-        return '<button class="qr-tile mid' + (Q.client === c ? ' on' : '') + '" data-v="' + E(c) + '" onclick="qrPick(\'client\', this.dataset.v)"><b>' + E(c) + '</b></button>';
-      }).join('') + '</div>';
-      else h += '<input class="qr-input" placeholder="שם הלקוח" value="' + E(Q.client) + '" onchange="qrPick(\'client\', this.value.trim())">';
+      if (cs.length && !Q.allCli) {
+        h += '<div class="qr-grid">' + cs.map(function (c) {
+          return '<button class="qr-tile mid' + (Q.client === c ? ' on' : '') + '" data-v="' + E(c) + '" onclick="qrPick(\'client\', this.dataset.v)"><b>' + E(c) + '</b></button>';
+        }).join('') + '</div><button class="qr-more" onclick="qrSet(\'allCli\', true)">לקוח אחר</button>';
+      } else {
+        if (!cs.length) h += '<div class="qr-sub" style="margin-top:0">לעובד/ת אין לקוח משויך — בחר/י מהרשימה והוא ישויך אוטומטית</div>';
+        h += '<input class="qr-search" id="qr-s-cli" placeholder="חיפוש לקוח" value="' + E(Q.qCli) + '" oninput="qrSearch(\'qCli\', this.value)">' +
+          '<div class="qr-grid" id="qr-cli-grid">' + cliTiles() + '</div>';
+      }
     } else if (k === 'repl') {
       h += replBlock();
     } else if (k === 'hours') {
@@ -11425,18 +11448,27 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.qrBy = function (v) { empSearchBy(v); render(); var s = document.getElementById('qr-s-emp'); if (s) { s.focus(); var l = s.value.length; s.setSelectionRange(l, l); } };
   window.qrSearch = function (k, v) {
     Q[k] = v;
-    var g = document.getElementById(k === 'qEmp' ? 'qr-emp-grid' : 'qr-repl-grid');
-    if (g) g.innerHTML = k === 'qEmp' ? empTiles() : (function () { var tmp = document.createElement('div'); tmp.innerHTML = replBlock(); var gg = tmp.querySelector('#qr-repl-grid'); return gg ? gg.innerHTML : ''; })();
-    else { render(); var s = document.getElementById(k === 'qEmp' ? 'qr-s-emp' : 'qr-s-repl'); if (s) { s.focus(); s.setSelectionRange(v.length, v.length); } }
+    var g = document.getElementById(k === 'qEmp' ? 'qr-emp-grid' : k === 'qCli' ? 'qr-cli-grid' : 'qr-repl-grid');
+    if (g) g.innerHTML = k === 'qEmp' ? empTiles() : k === 'qCli' ? cliTiles() : (function () { var tmp = document.createElement('div'); tmp.innerHTML = replBlock(); var gg = tmp.querySelector('#qr-repl-grid'); return gg ? gg.innerHTML : ''; })();
+    else { render(); var s = document.getElementById(k === 'qEmp' ? 'qr-s-emp' : k === 'qCli' ? 'qr-s-cli' : 'qr-s-repl'); if (s) { s.focus(); s.setSelectionRange(v.length, v.length); } }
   };
   window.qrPick = function (k, v) {
     Q.open = null;
     if (k === 'emp') {
       if (Q.empId !== v) { Q.replId = ''; Q.ext = ''; Q.hours = null; }
       Q.empId = v; Q.qEmp = '';
-      var cs = clientsOf(emp(v)); Q.client = cs.length === 1 ? cs[0] : '';
+      var cs = clientsOf(emp(v)); Q.client = cs.length === 1 ? cs[0] : ''; Q.qCli = ''; Q.allCli = false;
     } else if (k === 'date') { if (v) Q.date = v; }
-    else if (k === 'client') { Q.client = v; Q.hours = null; }
+    else if (k === 'client') {
+      if (!v) return;
+      Q.client = v; Q.hours = null; Q.qCli = ''; Q.allCli = false;
+      var ce = emp(Q.empId);
+      if (ce && !clientsOf(ce).length) {
+        ce.clients = [v]; ce.client = v;
+        try { if (typeof clientsData !== 'undefined' && !clientsData.some(function (c) { return c.name === v; })) { clientsData.push({ id: Date.now().toString() + Math.random(), name: v, rate: 0, currency: 'ILS', note: '', items: [] }); saveClientsData(); } } catch (e) {}
+        save(); showToast(ce.fname + ' שויך/ה ללקוח ' + v);
+      }
+    }
     else if (k === 'repl') { Q.replId = v; Q.ext = ''; Q.noRepl = false; Q.qRepl = ''; Q.allRepl = false; if (!Q.hours) Q.hours = defHours(); }
     else if (k === 'none') { Q.noRepl = true; Q.replId = ''; Q.ext = ''; }
     else if (k === 'hours') Q.hours = v;
