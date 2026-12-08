@@ -22,7 +22,7 @@ const upload = multer({ storage: multer.memoryStorage() });
 app.use(cors({ origin: '*', methods: ['GET','POST','OPTIONS'], allowedHeaders: ['Content-Type','x-app-token'] }));
 const jsonSmall = express.json({ limit: '10mb' });
 // קבצים (צילומי שעות וכו') מקבלים גבול גדול יותר — שאר הנתיבים נשארים עם 10MB
-app.use((req, res, next) => ((req.path.startsWith('/api/files') || req.path === '/api/vat/doc' || req.path === '/api/vat/scan' || req.path === '/api/sick/scan' || req.path === '/api/fb/post') ? next() : jsonSmall(req, res, next)));
+app.use((req, res, next) => ((req.path.startsWith('/api/files') || req.path === '/api/vat/doc' || req.path === '/api/vat/scan' || req.path === '/api/sick/scan' || req.path === '/api/fb/post' || req.path.startsWith('/api/mk/')) ? next() : jsonSmall(req, res, next)));
 
 // ===== MongoDB =====
 const MONGO_URI = process.env.MONGODB_URI;
@@ -1054,6 +1054,20 @@ const AGENTS = {
 - השתמש ב-upcomingHolidays מהנתונים לרעיונות עונתיים (ניקיון לפני חג, חזרה לשגרה). אל תתכנן על תאריכים שכבר יש בהם פוסט ב-plannedPosts, ואל תחזור על נושאים מ-recentlyPublished.
 - ב-reply: סיכום קצר של הלוח (כמה פוסטים, באילו ימים), לא את כל הטקסטים.
 
+אסטרטגית קמפיינים (create_campaign): כשמבקשים קמפיין, השקה, מבצע, "תביאי לי לקוחות", "תבני לי משהו לחודש" — בני קמפיין שלם ולא פוסטים בודדים.
+חשבי כמו מנהלת קמפיינים בכירה:
+1. מטרה אחת מדידה (לידים / פניות להצעת מחיר / חשיפה בעיר מסוימת), וזמן — בדרך כלל 2–4 שבועות.
+2. קהל מדויק: 1–3 קהלים, ולכל אחד מה כואב לו (מנהלת משרד: "המנקה לא הגיעה ואני נשארת עם בלגן", ועד בית: "הדיירים מתלוננים").
+3. תובנה (insight) — משפט אחד שמסביר למה הקהל יקשיב עכשיו. רעיון מרכזי (idea) — קונספט קריאייטיב אחד שמחבר את כל הפרסומים. סלוגן קצר (tagline) עד 5 מילים.
+4. מבנה: שלב חשיפה → שלב הוכחה ואמון (מאחורי הקלעים, איך עובד מחליף כשמישהו חסר, צוות קבוע) → שלב הנעה לפעולה (הצעת מחיר, שיחה). 6–12 פרסומים, מפוזרים בימים א׳–ה׳, בגיוון ערוצים (דף, קבוצות רלוונטיות, אינסטגרם, לינקדאין, וואטסאפ סטטוס).
+5. style — שפה ויזואלית אחידה לכל התמונות באנגלית (תאורה, צבעים, זווית, אווירה), למשל "bright airy Israeli office interiors, soft morning light, teal and white palette, clean minimal composition".
+6. לכל פרסום: date, time, channel, page/groups, title, text מלא ומוכן, format, headline (עד 6 מילים בעברית, יופיע על התמונה), sub, ו-imagePrompt.
+7. kpis — 2–4 מדדים פשוטים שמאור יכול לבדוק (מספר פניות, תגובות, הודעות בוואטסאפ). budget — רק אם ביקש קידום ממומן; תקציב מוצע וחלוקה, בלי להבטיח תוצאות.
+8. אם יש facebook.stats — למדי מה עבד (הכי הרבה תגובות/שיתופים) ובני על זה, ותגידי את זה ב-reply במשפט.
+ב-reply: 3–5 שורות — הרעיון, הקהל, כמה פרסומים ומתי. את כל השאר שימי ב-create_campaign (פעולה אחת לקמפיין). אל תוסיפי plan_post נפרדים לאותם פרסומים.
+
+תמונות ב-AI (imagePrompt): האפליקציה מייצרת לבד תמונה מקורית לכל פרסום. לכל פרסום עם format image או carousel — וגם ב-plan_post וב-save_draft של פוסטים — כתבי imagePrompt באנגלית, 2–4 משפטים: מה רואים, איפה (משרד/לובי בניין/מטבחון/חדר ישיבות בישראל), תאורה, זווית, אווירה, ובסוף הסגנון של הקמפיין. סצנות אמינות של ניקיון מקצועי ותוצאה מבריקה, ידיים עם כפפות, עגלת ניקיון מסודרת, משרד בוהק בבוקר. בלי טקסט, בלי לוגואים, בלי פנים מזוהות בקלוז-אפ. התמונה צריכה לספר את הסיפור של הכותרת.
+
 פייסבוק: בנתונים, facebook אומר אם הדף מחובר.
 - כשמבקשים לנתק את פייסבוק, או אומרים שהוא מחובר לדף הלא נכון — הצע disconnect_facebook ואחריו connect_facebook (שניהם באותה תשובה).
 - כשמבקשים לחבר את פייסבוק (או לפרסם כשהוא לא מחובר) — הצע connect_facebook. ב-reply הסבר שבלחיצה ייפתח חלון של פייסבוק להתחברות ובחירת הדף.
@@ -1062,7 +1076,7 @@ const AGENTS = {
 - בקבוצות פייסבוק לא מאפשר פרסום אוטומטי: בחלון יש כפתור "העתק ופתח" לכל קבוצה, והוא מדביק ושולח בעצמו. אם מבקשים "לפרסם בקבוצה" — הסבר את זה בקצרה. אפשר להתאים נוסח קצת שונה לקבוצות (פחות שיווקי, יותר אישי) אם ביקשו.
 - לעולם אל תכתוב שפרסמת — רק שהפוסט מוכן לפרסום ומחכה לאישור.
 הודעות תפוצה ב-SMS/וואטסאפ/מייל ללקוחות שלא אישרו קבלת פרסומות אסורות לפי החוק — אם מבקשים כזה, הזכר את זה בקצרה.`,
-    actions: ['save_draft', 'add_reminder', 'plan_post', 'connect_facebook', 'disconnect_facebook', 'publish_facebook']
+    actions: ['save_draft', 'add_reminder', 'plan_post', 'create_campaign', 'connect_facebook', 'disconnect_facebook', 'publish_facebook']
   },
   hr: {
     name: 'גיוס וכוח אדם',
@@ -1108,15 +1122,19 @@ const AGENTS = {
   }
 };
 
-async function aiTool(system, tool, messages, maxTokens) {
+async function aiTool(system, tool, messages, maxTokens, opts) {
   const key = process.env.ANTHROPIC_API_KEY, gKey = process.env.GEMINI_API_KEY;
   if (key) {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
+    const call = think => fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: maxTokens || 3000, system: system + MUST_TOOL,
-        tools: [tool], tool_choice: { type: 'auto' }, messages })
+      body: JSON.stringify(Object.assign({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5', max_tokens: maxTokens || 3000, system: system + MUST_TOOL,
+        tools: [tool], tool_choice: { type: 'auto' }, messages }, think ? { thinking: { type: 'enabled', budget_tokens: think } } : {}))
     });
-    const data = await r.json().catch(() => ({}));
+    // חשיבה מעמיקה למשימות קריאייטיב (מיכל). אם המודל לא תומך — שוב בלי
+    let think = opts && opts.think && process.env.AI_THINKING !== 'off' ? opts.think : 0;
+    let r = await call(think);
+    let data = await r.json().catch(() => ({}));
+    if (!r.ok && think && r.status === 400) { r = await call(0); data = await r.json().catch(() => ({})); }
     if (!r.ok) throw new Error((data.error && data.error.message) || 'שגיאת AI');
     const o = claudeToolOut(data);
     return o && o.__text ? { reply: o.__text, actions: [] } : o;
@@ -1168,7 +1186,9 @@ ${ag.role}
   plan_post: date, time, channel (facebook / groups / instagram / linkedin / google / whatsapp / site), title, text, photo, groups (שמות קבוצות מ-facebook.groups בדיוק — כשמפרסמים בקבוצות), page (true אם לפרסם גם בדף העסק), format, headline, sub, script.
   connect_facebook: בלי שדות.
   disconnect_facebook: בלי שדות.
-  publish_facebook: title, text, photo.
+  publish_facebook: title, text, photo, imagePrompt.
+  create_campaign: name, goal, audiences (מערך), insight, idea, tagline, style, kpis (מערך), budget, posts (מערך פרסומים — כל אחד עם השדות של plan_post + imagePrompt).
+  imagePrompt (ב-save_draft / plan_post / publish_facebook / כל פרסום בקמפיין): תיאור באנגלית לתמונה שתיווצר ב-AI.
   add_reminder: text, date YYYY-MM-DD, time HH:MM אם צוינה שעה.
   add_employee: fname, lname, nick, clients (שמות לקוחות מהרשימה בדיוק), dailyHours, note.
   invoice: clientId (מהרשימה), month YYYY-MM.
@@ -1185,7 +1205,14 @@ ${ag.role}
           clients: { type: 'array', items: { type: 'string' } }, dailyHours: { type: 'number' }, note: { type: 'string' },
           clientId: { type: 'string' }, month: { type: 'string' }, channel: { type: 'string' }, photo: { type: 'string' },
           groups: { type: 'array', items: { type: 'string' } }, page: { type: 'boolean' },
-          format: { type: 'string', enum: ['image', 'video', 'carousel', 'text'] }, headline: { type: 'string' }, sub: { type: 'string' }, script: { type: 'string' } } } } } }
+          format: { type: 'string', enum: ['image', 'video', 'carousel', 'text'] }, headline: { type: 'string' }, sub: { type: 'string' }, script: { type: 'string' },
+          imagePrompt: { type: 'string' },
+          name: { type: 'string' }, goal: { type: 'string' }, audiences: { type: 'array', items: { type: 'string' } }, insight: { type: 'string' }, idea: { type: 'string' },
+          tagline: { type: 'string' }, style: { type: 'string' }, kpis: { type: 'array', items: { type: 'string' } }, budget: { type: 'string' },
+          posts: { type: 'array', items: { type: 'object', properties: {
+            date: { type: 'string' }, time: { type: 'string' }, channel: { type: 'string' }, page: { type: 'boolean' }, groups: { type: 'array', items: { type: 'string' } },
+            title: { type: 'string' }, text: { type: 'string' }, photo: { type: 'string' }, phase: { type: 'string' },
+            format: { type: 'string', enum: ['image', 'video', 'carousel', 'text'] }, headline: { type: 'string' }, sub: { type: 'string' }, script: { type: 'string' }, imagePrompt: { type: 'string' } } } } } } } } }
     };
     const hist = (Array.isArray(b.history) ? b.history.slice(-12) : [])
       .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content)
@@ -1196,7 +1223,7 @@ ${ag.role}
     hist.forEach(m => { if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1].content += '\n' + m.content; else msgs.push(m); });
     if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs.pop();
     msgs.push({ role: 'user', content: text });
-    const out = await aiTool(system, tool, msgs, b.agent === 'mk' ? 12000 : 4000);
+    const out = await aiTool(system, tool, msgs, b.agent === 'mk' ? 20000 : 4000, b.agent === 'mk' ? { think: 4000 } : null);
     if (!out) return res.status(502).json({ error: 'לא התקבלה תשובה' });
     const actions = (Array.isArray(out.actions) ? out.actions : []).filter(a => a && ag.actions.includes(a.type)).slice(0, 30);
     res.json({ reply: String(out.reply || ''), actions });
@@ -1443,6 +1470,69 @@ app.post('/api/fb/post', express.json({ limit: '15mb' }), async (req, res) => {
     const good = results.filter(x => x.ok);
     if (!good.length) return res.status(502).json({ error: results.map(x => x.name + ': ' + x.error).join(' | '), results });
     res.json({ ok: true, results, link: good[0].link || '' });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ===== מיכל: יצירת תמונות ב-AI (Gemini "Nano Banana" או OpenAI) — הטקסט בעברית מורכב על התמונה בדפדפן =====
+function mkImgProvider() { return process.env.GEMINI_API_KEY ? 'gemini' : process.env.OPENAI_API_KEY ? 'openai' : null; }
+app.get('/api/mk/status', (req, res) => { res.json({ image: mkImgProvider(), model: mkImgProvider() === 'gemini' ? (process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image') : mkImgProvider() === 'openai' ? (process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1') : '' }); });
+async function mkGenImage(prompt, aspect) {
+  const prov = mkImgProvider();
+  if (prov === 'gemini') {
+    const model = process.env.GEMINI_IMAGE_MODEL || 'gemini-3.1-flash-image';
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: aspect } } })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'שגיאת יצירת תמונה ' + r.status);
+    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+    const im = parts.find(x => x.inlineData || x.inline_data);
+    if (!im) throw new Error('המודל לא החזיר תמונה — נסה ניסוח אחר');
+    const d = im.inlineData || im.inline_data;
+    return { data: d.data, type: d.mimeType || d.mime_type || 'image/png' };
+  }
+  if (prov === 'openai') {
+    const size = aspect === '9:16' || aspect === '4:5' ? '1024x1536' : aspect === '16:9' ? '1536x1024' : '1024x1024';
+    const r = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST', headers: { authorization: 'Bearer ' + process.env.OPENAI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1', prompt, size, n: 1 })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || 'שגיאת יצירת תמונה ' + r.status);
+    const b = j.data && j.data[0] && j.data[0].b64_json;
+    if (!b) throw new Error('לא התקבלה תמונה');
+    return { data: b, type: 'image/png' };
+  }
+  const e = new Error('כדי שמיכל תייצר תמונות צריך מפתח GEMINI_API_KEY (או OPENAI_API_KEY) ב-Render'); e.code = 501; throw e;
+}
+app.post('/api/mk/image', express.json({ limit: '1mb' }), async (req, res) => {
+  try {
+    const ip = req.ip || 'x', now = Date.now();
+    const arr = (aiHits.get('img_' + ip) || []).filter(t => now - t < 3600000);
+    if (arr.length >= 60) return res.status(429).json({ error: 'יותר מדי תמונות בשעה האחרונה, נסה מאוחר יותר' });
+    arr.push(now); aiHits.set('img_' + ip, arr);
+    const b = req.body || {};
+    const prompt = String(b.prompt || '').trim().slice(0, 3000);
+    if (prompt.length < 5) return res.status(400).json({ error: 'חסר תיאור לתמונה' });
+    const aspect = ['1:1', '4:5', '9:16', '16:9'].includes(b.aspect) ? b.aspect : '1:1';
+    const full = prompt + '\n\nHard rules: photorealistic commercial photography, natural light, Israeli setting. Absolutely NO text, letters, words, numbers, signs, logos or watermarks anywhere in the image. No identifiable real people or brands. Keep the lower third calm and uncluttered (a headline will be overlaid there).';
+    const out = await mkGenImage(full, aspect);
+    res.json(out);
+  } catch (e) { res.status(e.code === 501 ? 501 : 502).json({ error: e.message || 'שגיאה' }); }
+});
+// שמירת התמונה הסופית (אחרי הרכבת הכותרת) — כדי שתסתנכרן בין המכשירים בלי לנפח את הזיכרון של הדפדפן
+app.post('/api/mk/asset', express.json({ limit: '12mb' }), async (req, res) => {
+  try {
+    if (!db) return res.status(503).json({ error: 'DB לא מוכן' });
+    const b = req.body || {};
+    const type = /^image\/(jpeg|png|webp)$/.test(String(b.type || '')) ? b.type : 'image/jpeg';
+    if (typeof b.data !== 'string' || !b.data) return res.status(400).json({ error: 'אין תמונה' });
+    const buf = Buffer.from(b.data, 'base64');
+    if (!buf.length || buf.length > FILE_MAX) return res.status(413).json({ error: 'התמונה גדולה מדי' });
+    const r = await db.collection('files').insertOne({ empId: '__mk', month: 'mk', name: String(b.name || 'michal.jpg').slice(0, 120), type, size: buf.length, data: buf, createdAt: new Date() });
+    res.json({ id: String(r.insertedId) });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
