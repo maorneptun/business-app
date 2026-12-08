@@ -1106,6 +1106,11 @@ html { -webkit-text-size-adjust: 100%; }
 #page-absences .table-wrap { padding: 0; background: transparent; box-shadow: none; overflow: visible; }
 .abs-card { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px; text-align: right; font-family: inherit; color: var(--text); display: flex; align-items: stretch; gap: 14px; cursor: pointer; }
 .abs-card:hover { border-color: var(--accent-mid); }
+.qr-ex{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:12px}
+.qr-exh{font-size:13px;font-weight:700;color:var(--text-muted);margin:0 2px 6px}
+.qr-exi{width:100%;display:flex;align-items:center;gap:8px;text-align:right;min-height:48px;border:0;border-top:1px solid var(--border);background:transparent;font:inherit;color:var(--text);padding:6px 4px;cursor:pointer}
+.qr-exi:first-of-type{border-top:0}
+.qr-exi b{font-size:15px}.qr-exi small{flex:1;color:var(--text-muted);font-size:12.5px}.qr-exi span{color:var(--accent);font-weight:700;font-size:13.5px}
 .ea-who { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 .ea-row { display: flex; align-items: center; gap: 10px; }
 .ea-row b { flex: 1; font-size: 16px; }
@@ -1115,13 +1120,13 @@ html { -webkit-text-size-adjust: 100%; }
 .ea-list button small { color: var(--text-muted); font-size: 12.5px; }
 .ea-list button.on { background: var(--accent-light); border-color: var(--accent); font-weight: 700; }
 /* החלקה למחיקה */
-.abs-sw { position: relative; border-radius: 16px; overflow: hidden; touch-action: pan-y; }
+.abs-sw { position: relative; border-radius: 16px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .abs-sw .abs-del { position: absolute; inset: 0; background: #D93F2B; color: #fff; display: flex; align-items: center; justify-content: flex-start; padding: 0 22px; font-weight: 800; font-size: 15px; gap: 8px; border-radius: 16px; }
 .abs-sw .abs-del svg { width: 22px; height: 22px; }
 .abs-sw .abs-card { position: relative; transition: transform .22s ease; will-change: transform; }
 .abs-sw.drag .abs-card { transition: none; }
 .abs-sw-hint { font-size: 12.5px; color: var(--text-muted); text-align: center; margin: 2px 0 8px; }
-@media (hover: hover) and (pointer: fine) { .abs-sw-hint { display: none; } }
+
 .abs-card .ac-date { flex: 0 0 64px; background: var(--accent-light); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 4px; color: var(--accent); }
 .abs-card .ac-date b { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .abs-card .ac-date small { font-size: 12.5px; font-weight: 700; }
@@ -6132,6 +6137,19 @@ function _absSwBind(root) {
     setTimeout(function () { _absSwMoved = false; }, 60);
   }
   root.addEventListener('touchend', end); root.addEventListener('touchcancel', end);
+  // גרירה בעכבר (מחשב / חלון תצוגה) — אותו דבר כמו החלקה באצבע
+  root.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return; var w = e.target.closest('.abs-sw'); if (!w) return;
+    st = { w: w, c: w.querySelector('.abs-card'), x: e.clientX, y: e.clientY, dx: 0, lock: null }; _absSwMoved = false;
+    function mv(ev) {
+      if (!st) return; var dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+      if (st.lock === null && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) st.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (st.lock !== 'x') return; ev.preventDefault();
+      st.dx = Math.max(0, dx); _absSwMoved = true; st.w.classList.add('drag'); st.c.style.transform = 'translateX(' + st.dx + 'px)';
+    }
+    function up() { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); end(); }
+    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up);
+  });
 }
 
 // ===== שינוי מי חסר / תאריך / לקוח בעריכת חיסור =====
@@ -11550,8 +11568,18 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   }
 
   // ---- ציור
+  function existing() {
+    var day = absences.filter(function (a) { return a.date === Q.date; });
+    if (!day.length) return '';
+    return '<div class="qr-ex"><div class="qr-exh">כבר רשום ב' + E(dateLabel(Q.date)) + ' — לחיצה לעריכה או מחיקה</div>' + day.map(function (a) {
+      var e = emp(a.empId), r = a.replacementId ? emp(a.replacementId) : null;
+      return '<button type="button" class="qr-exi" data-id="' + a.id + '" onclick="qrEditAbs(this.dataset.id)"><b>' + E(e ? empName(e) : '—') + '</b><small>' +
+        E((a.client || '') + (r ? ' · מחליף/ה: ' + empName(r) : a.replExtName ? ' · מחליף/ה: ' + a.replExtName : ' · בלי מחליף')) + '</small><span>עריכה</span></button>';
+    }).join('') + '</div>';
+  }
+  window.qrEditAbs = function (id) { closeModal('modal-qr'); setTimeout(function () { openEditAbsenceModal(id); }, 120); };
   function render() {
-    var cur = current(), s = steps(), h = '';
+    var cur = current(), s = steps(), h = existing();
     s.forEach(function (st) {
       if (st.k === cur) h += block(st.k);
       else if (st.done) h += '<button class="qr-done" data-k="' + st.k + '" onclick="qrOpen(this.dataset.k)">' + CHECK +
