@@ -1120,6 +1120,17 @@ html { -webkit-text-size-adjust: 100%; }
 .edit-gear-btn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0; font-size: 0; }
 .edit-gear-btn svg { width: 22px; height: 22px; }
 .edit-gear-btn:hover, .edit-gear-btn:active { background: var(--bg-chip, #eee); color: var(--accent); }
+.ed-sec { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+.ed-h { font-size: 12.5px; font-weight: 700; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.ed-row { margin-bottom: 12px; }
+.ed-row:last-child { margin-bottom: 0; }
+.ed-cl { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+.ed-cl small { font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+.ed-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.ed-days button { min-height: 42px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; padding: 0; }
+.ed-days button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ed-days button.we:not(.on) { color: var(--text-muted); }
+.ed-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
 .ea-who { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 .ea-row { display: flex; align-items: center; gap: 10px; }
 .ea-row b { flex: 1; font-size: 16px; }
@@ -2827,6 +2838,13 @@ html[data-dark] .modal-overlay { background: rgba(0,0,0,.55); }
       <div style="font-size:11px;color:var(--text-muted);margin-top:6px">* סה"כ השעות ייקבע לפי הסכום</div>
     </div>
 
+    <!-- ימי עבודה בשבוע (לכל לקוח) -->
+    <div id="emp-days-section" class="ed-sec" style="display:none">
+      <div class="ed-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:1em;height:1em;vertical-align:-2px"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> ימי עבודה בשבוע</div>
+      <div id="emp-days-rows"></div>
+      <div class="ed-hint">סמן את הימים שהעובד/ת מגיע/ה. שעות החודש והחיוב ללקוח יחושבו רק לפי הימים האלה.</div>
+    </div>
+
     <!-- שעות + סטטוס -->
     <div class="form-row">
       <div class="form-group">
@@ -4390,6 +4408,7 @@ function openEditEmpPanel(id) {
     document.getElementById('emp-nick').value = e.nick || '';
     // תמיכה בשני פורמטים: clients (מערך חדש) או client (מחרוזת ישנה)
     const clients = e.clients || (e.client ? [e.client] : []);
+    _empDays = JSON.parse(JSON.stringify(e.clientDays || {}));
     renderEmpClientTags(clients);
     // אחרי render — מלא שעות לכל לקוח אם קיימות
     if (e.clientHours && clients.length > 1) {
@@ -4409,6 +4428,7 @@ function openEditEmpPanel(id) {
     document.getElementById('emp-fname').value = '';
     document.getElementById('emp-lname').value = '';
     document.getElementById('emp-nick').value = '';
+    _empDays = {};
     renderEmpClientTags([]);
     document.getElementById('emp-daily-hours').value = '8';
     document.getElementById('emp-hours-type').value = 'daily';
@@ -4446,6 +4466,7 @@ function saveEmployee() {
     clients,                          // מערך חדש
     client: clients[0] || '',         // תאימות אחורה
     clientHours: clientHoursMap,      // שעות לכל לקוח
+    clientDays: getEmpDaysMap(),      // ימי עבודה בשבוע לכל לקוח (null = א׳–ה׳)
     hoursType,
     dailyHours: hoursType === 'daily' ? (parseFloat(document.getElementById('emp-daily-hours').value) || 8) : 0,
     shifts: document.getElementById('emp-shifts').checked,
@@ -4454,7 +4475,7 @@ function saveEmployee() {
   };
   if (editId) {
     const idx = employees.findIndex(e => e.id === editId);
-    if (idx >= 0) employees[idx] = emp;
+    if (idx >= 0) employees[idx] = Object.assign({}, employees[idx], emp); // שומר שדות נוספים (ימי שישי, מסמכים וכו')
   } else {
     employees.push(emp);
   }
@@ -5735,7 +5756,50 @@ function renderEmpClientTags(clients) {
   renderClientHoursInputs();
 }
 
+// ===== ימי עבודה בשבוע =====
+var _empDays = {}; // { לקוח: [0..6] } — 0=ראשון
+var ED_DOW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'], ED_DEF = [0, 1, 2, 3, 4];
+function _edSafe(c) { return encodeURIComponent(c); }
+function renderEmpDays() {
+  const sec = document.getElementById('emp-days-section'), box = document.getElementById('emp-days-rows');
+  if (!sec || !box) return;
+  if (!_empClientsList.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  box.innerHTML = _empClientsList.map(c => {
+    const d = _empDays[c] || ED_DEF;
+    const lbl = d.length === 7 ? 'כל השבוע' : d.length + (d.length === 1 ? ' יום' : ' ימים') + ' בשבוע';
+    return '<div class="ed-row">' + (_empClientsList.length > 1 ? '<div class="ed-cl"><span>' + escHtml(c) + '</span><small>' + lbl + '</small></div>' : '<div class="ed-cl"><span></span><small>' + lbl + '</small></div>') +
+      '<div class="ed-days">' + ED_DOW.map((n, i) => '<button type="button" class="' + (d.indexOf(i) >= 0 ? 'on' : '') + (i >= 5 ? ' we' : '') + '" data-c="' + _edSafe(c) + '" data-d="' + i + '" onclick="empDayToggle(this)" aria-pressed="' + (d.indexOf(i) >= 0) + '">' + n + '</button>').join('') + '</div></div>';
+  }).join('');
+}
+function empDayToggle(btn) {
+  const c = decodeURIComponent(btn.dataset.c), i = +btn.dataset.d;
+  const d = (_empDays[c] || ED_DEF).slice(), k = d.indexOf(i);
+  if (k >= 0) { if (d.length === 1) { showToast('צריך לפחות יום אחד'); return; } d.splice(k, 1); } else d.push(i);
+  _empDays[c] = d.sort((a, b) => a - b);
+  renderEmpDays();
+}
+function getEmpDaysMap() {
+  const out = {};
+  _empClientsList.forEach(c => { const d = _empDays[c]; if (d && d.length && d.join() !== ED_DEF.join()) out[c] = d.slice(); });
+  return Object.keys(out).length ? out : null;
+}
+// לוח זמנים: האם העובד/ת עובד/ת ביום הזה, וכמה שעות (null = אין הגדרה → כמו תמיד: א׳–ה׳)
+function _empCl(e) { return e && e.clients && e.clients.length ? e.clients : (e && e.client ? [e.client] : []); }
+function empHasSched(e) { const cd = e && e.clientDays; return !!(cd && _empCl(e).some(c => cd[c] && cd[c].length)); }
+function empClientWorksDow(e, c, dow) { const d = e && e.clientDays && e.clientDays[c]; return d && d.length ? d.indexOf(dow) >= 0 : dow <= 4; }
+function empSchedFor(e, dow) {
+  if (!empHasSched(e)) return null;
+  const cl = _empCl(e), on = cl.filter(c => empClientWorksDow(e, c, dow));
+  if (!on.length) return { on: false, hours: 0, clients: [] };
+  let h = 0;
+  if (cl.length > 1 && e.clientHours) h = on.reduce((s, c) => s + (parseFloat(e.clientHours[c]) || 0), 0);
+  if (!h) h = e.dailyHours || 8;
+  return { on: true, hours: Math.round(h * 100) / 100, clients: on };
+}
+
 function renderClientHoursInputs() {
+  renderEmpDays();
   const section = document.getElementById('emp-client-hours-section');
   const inp = document.getElementById('emp-client-hours-inputs');
   if (!section || !inp) return;
@@ -7186,6 +7250,7 @@ function buildClientReport() {
     } else {
       // יום עבודה רגיל — שורה לכל עובד של הלקוח
       clientEmps.forEach(emp => {
+        if (!empClientWorksDow(emp, client, dow) && empHasSched(emp)) return; // לא יום העבודה שלו אצל הלקוח
         const dailyH = (emp.clientHours && emp.clientHours[client]) ? emp.clientHours[client] : (emp.dailyHours || 8);
         totalWork++;
         totalHours += dailyH;
@@ -7867,7 +7932,7 @@ function calcMonthStats(empId, monthStr) {
       replAbsByDate[a.date] = a;
     });
 
-  var totalWork = 0, totalAbs = 0, totalRepl = 0;
+  var totalWork = 0, totalAbs = 0, totalRepl = 0, _expH = 0;
   var netMinutes = 0; // מדויק לפי שעון אם הוזן
 
   for (var d = 1; d <= daysInMonth; d++) {
@@ -7878,19 +7943,25 @@ function calcMonthStats(empId, monthStr) {
     var isHoliday = !!HOLIDAYS[dateStr];
     var isFridayWork = isFri && extraWorkdays2.indexOf(dateStr) >= 0;
     var isWeekend = isSat || (isFri && !isFridayWork);
+    var dayH = dailyH, _sc = empSchedFor(emp, dow);
+    if (_sc) {
+      if (_sc.on) { dayH = _sc.hours; isWeekend = false; }
+      else if (!(isFri && isFridayWork)) isWeekend = true;
+    }
     var isAbs = !!empAbsByDate[dateStr];
     var isRepl = !!replAbsByDate[dateStr];
     var workKey = empId + '_' + dateStr;
     var mrVal2 = mrWorkOverrides[workKey];
     var forcedWork = (mrVal2 === true);
     var removedWork = (mrVal2 === 'removed');
+    if (isAbs || forcedWork || (!removedWork && !isWeekend && !isHoliday)) _expH += dayH;
 
     if (isAbs) {
       totalAbs++;
     } else if (isRepl) {
       var replObj = replAbsByDate[dateStr];
       totalWork++;
-      netMinutes += dailyH * 60;
+      netMinutes += (_sc && !_sc.on ? 0 : dayH) * 60; // ביום שאינו יום העבודה הקבוע — רק שעות החילוף
       if (replObj.replPaid !== 'paid') {
         totalRepl += (replObj.replHours || 0);
         netMinutes += (replObj.replHours || 0) * 60;
@@ -7917,7 +7988,7 @@ function calcMonthStats(empId, monthStr) {
           var diff2 = (oh2 * 60 + om2) - (ih2 * 60 + im2);
           if (diff2 > 0) dayMins += diff2;
         }
-        netMinutes += dayMins > 0 ? dayMins : dailyH * 60;
+        netMinutes += dayMins > 0 ? dayMins : dayH * 60;
       }
     }
   }
@@ -7939,7 +8010,8 @@ function calcMonthStats(empId, monthStr) {
     totalRepl: totalRepl,
     netHours: netHours,
     dailyH: dailyH,
-    expectedHours: workdays * dailyH
+    expectedHours: empHasSched(emp) ? Math.round(_expH * 10) / 10 : workdays * dailyH,
+    sched: empHasSched(emp)
   };
 }
 
@@ -8182,7 +8254,7 @@ function renderProfileHours() {
     html += '</div>';
 
     // הערה: שעות אפשריות
-    html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">שעות אפשריות: <strong>' + expectedHours + '</strong> — ' + workdays + ' ימי עבודה × ' + dailyH + " שע'</div>";
+    html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">שעות אפשריות: <strong>' + expectedHours + '</strong> — ' + workdays + (stats.sched ? ' ימי עבודה (לפי הימים הקבועים)' : ' ימי עבודה × ' + dailyH + " שע'") + '</div>';
 
 
     if (absCount > 0) {
@@ -9122,7 +9194,7 @@ function openMonthlyReport(y, m) {
   var monthStr = y + '-' + String(m).padStart(2,'0');
   var daysInMonth = new Date(y, m, 0).getDate();
   var clients = (emp.clients && emp.clients.length) ? emp.clients : (emp.client ? [emp.client] : []);
-  var dailyH = emp.dailyHours || 8;
+  var dailyHBase = emp.dailyHours || 8, dailyH = dailyHBase;
   var extraWorkdays2 = emp.extraWorkdays || [];
   var isShifts = !!emp.shifts;
 
@@ -9162,6 +9234,13 @@ function openMonthlyReport(y, m) {
     var isHoliday = !!HOLIDAYS[dateStr];
     var isFridayWork = isFri && extraWorkdays2.indexOf(dateStr) >= 0;
     var isWeekend = isSat || (isFri && !isFridayWork);
+    // ימי עבודה קבועים (אם הוגדרו בכרטיס העובד)
+    dailyH = dailyHBase;
+    var _sc = empSchedFor(emp, dow), _offSched = false;
+    if (_sc) {
+      if (_sc.on) { dailyH = _sc.hours; if (isFri) isFridayWork = true; if (isSat) isSat = false; isWeekend = false; }
+      else if (!(isFri && isFridayWork)) { isWeekend = true; _offSched = !isSat && !isFri; }
+    }
     var isAbs = !!absByDate[dateStr];
     var isRepl = !!replByDate[dateStr];
     var isWorkday = !isWeekend && !isHoliday && !isAbs;
@@ -9216,6 +9295,11 @@ function openMonthlyReport(y, m) {
       fontStyle = 'color:#bbb';
       statusCell = '<span style="color:#ccc;font-size:12px">שישי</span>' +
         ' <button data-wk="' + workKey + '" onclick="toggleMrWork(this.dataset.wk)" title="סמן כיום עבודה" style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:10px;color:#6b7280;padding:1px 5px">+ עבדה</button>';
+    } else if (_offSched && !isAbs && !isRepl && !isHoliday) {
+      rowBg = 'background:#f8f8f8';
+      fontStyle = 'color:#aaa';
+      statusCell = '<span style="color:#aaa;font-size:12px">לא יום עבודה</span>' +
+        ' <button data-wk="' + workKey + '" onclick="toggleMrWork(this.dataset.wk)" title="סמן כיום עבודה" style="background:#f3f4f6;border:1px solid #e5e7eb;border-radius:4px;cursor:pointer;font-size:10px;color:#6b7280;padding:1px 5px">+ עבדה</button>';
     } else if (isAbs) {
       var absObj = absByDate[dateStr];
       var replEmp = absObj.replacementId ? employees.find(function(e){ return e.id === absObj.replacementId; }) : null;
@@ -9242,7 +9326,7 @@ function openMonthlyReport(y, m) {
         (absentEmpObj ? ' <span style="font-size:11px;color:#6b7280">במקום ' + empName(absentEmpObj) + '</span>' : '') +
         ' <button data-absid="' + _absIdForEdit + '" onclick="editReplHoursInline(this.dataset.absid)" style="background:none;border:1px solid #e2dae8;border-radius:4px;cursor:pointer;font-size:10px;color:#8A7CA8;padding:1px 6px;margin-right:4px">✏️ שעות</button>';
       noteCell = replObj.replClient || replObj.client || '';
-      hours = dailyH + replHrs;
+      hours = (_sc && !_sc.on ? 0 : dailyH) + replHrs;
       totalWork++;
       if (!isPaidRepl) totalRepl += replHrs;
     } else if (removedWork) {
@@ -10817,7 +10901,8 @@ function cpxCalc(c, month) {
     for (let d = 1; d <= lastDay; d++) {
       const ds = month + '-' + String(d).padStart(2, '0');
       const dow = new Date(y, m - 1, d).getDay();
-      const work = !HOLIDAYS[ds] && dow !== 6 && (dow !== 5 || extra.includes(ds));
+      const cdays = e.clientDays && e.clientDays[c.name];
+      const work = !HOLIDAYS[ds] && (cdays && cdays.length ? (cdays.includes(dow) || extra.includes(ds)) : (dow !== 6 && (dow !== 5 || extra.includes(ds))));
       if (!work) continue;
       if (absM.some(a => a.empId === e.id && a.date === ds)) continue;
       h += perDay;
