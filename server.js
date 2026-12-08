@@ -428,13 +428,22 @@ app.get('/api/health', async (req, res) => {
 app.get('/api/clients', async (req, res) => {
   try {
     const token = await getGiToken();
-    const resp = await fetch(`${GI_BASE}/clients/search`, {
-  method: 'POST',
-  headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-  body: JSON.stringify({ page: 1, pageSize: 100 })
-});
-const data = await resp.json();
-res.json(data.items || []);
+    // מורנינג מחזיר עד 100 לקוחות בעמוד — עוברים על כל העמודים
+    const all = [];
+    for (let page = 1; page <= 50; page++) {
+      const resp = await fetch(`${GI_BASE}/clients/search`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page, pageSize: 100 })
+      });
+      const data = await resp.json();
+      if (!resp.ok) { if (page === 1) return res.status(resp.status).json({ error: data.errorMessage || 'שגיאה ממורנינג' }); break; }
+      const items = data.items || [];
+      all.push(...items);
+      const pages = data.pages || (data.total ? Math.ceil(data.total / 100) : 0);
+      if (items.length < 100 || (pages && page >= pages)) break;
+    }
+    res.json(all);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

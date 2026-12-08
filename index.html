@@ -7343,7 +7343,7 @@ async function loadGreenInvoiceClients() {
 
   for (const url of endpoints) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(url.indexOf('localhost') >= 0 ? 3000 : 90000) }); // השרת עובר על כל העמודים במורנינג + התעוררות של Render
       if (!res.ok) continue;
       const data = await res.json();
       // תמיכה בשני מבנים: מערך ישיר או { items: [...] }
