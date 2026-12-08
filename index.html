@@ -6002,7 +6002,7 @@ function renderAbsenceTable() {
   const tbody = document.getElementById('abs-tbody');
   const empty = document.getElementById('abs-empty');
 
-  let filtered = [...absences].sort((a,b) => b.date.localeCompare(a.date));
+  let filtered = [...absences].sort((a,b) => a.date.localeCompare(b.date) || String(a.createdAt || a.id).localeCompare(String(b.createdAt || b.id)));  // כרונולוגי: מתחילת החודש לסופו
   if (filterEmp) filtered = filtered.filter(a => a.empId === filterEmp);
   // אם לא נבחר חודש ידנית — מסנן לפי החודש הפעיל
   const monthToFilter = filterMonth || activeMonth;
