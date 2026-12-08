@@ -1111,6 +1111,12 @@ html { -webkit-text-size-adjust: 100%; }
 .qr-exi{width:100%;display:flex;align-items:center;gap:8px;text-align:right;min-height:48px;border:0;border-top:1px solid var(--border);background:transparent;font:inherit;color:var(--text);padding:6px 4px;cursor:pointer}
 .qr-exi:first-of-type{border-top:0}
 .qr-exi b{font-size:15px}.qr-exi small{flex:1;color:var(--text-muted);font-size:12.5px}.qr-exi span{color:var(--accent);font-weight:700;font-size:13.5px}
+.ecs { margin-top: 6px; max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-md, 0 4px 16px rgba(0,0,0,.08)); }
+.ecs button { display: block; width: 100%; text-align: right; min-height: 46px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--border); background: transparent; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; }
+.ecs button:last-child { border-bottom: 0; }
+.ecs button:hover, .ecs button:active { background: var(--accent-light); }
+.ecs button.new { color: var(--accent); font-weight: 700; }
+.ecs-e { padding: 12px 14px; color: var(--text-muted); font-size: 14px; }
 .ea-who { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
 .ea-row { display: flex; align-items: center; gap: 10px; }
 .ea-row b { flex: 1; font-size: 16px; }
@@ -2800,12 +2806,14 @@ html[data-dark] .modal-overlay { background: rgba(0,0,0,.55); }
       <label class="form-label">לקוחות משויכים <span style="font-weight:400;color:var(--text-muted)">(ניתן לשייך כמה)</span></label>
       <div id="emp-clients-tags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;min-height:28px;"></div>
       <div style="display:flex;gap:6px">
-        <input type="text" class="form-control" id="emp-client-input" placeholder="הקלד לקוח ולחץ +" autocomplete="off" list="emp-client-list"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();addEmpClient()}"
+        <input type="text" class="form-control" id="emp-client-input" placeholder="חפש לקוח ובחר מהרשימה" autocomplete="off"
+          oninput="empCliSuggest()" onfocus="empCliSuggest()"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();empCliEnter()}"
           style="flex:1">
         <button type="button" class="btn btn-secondary btn-sm" onclick="addEmpClient()" style="flex-shrink:0">+</button>
       </div>
       <datalist id="emp-client-list"></datalist>
+      <div id="emp-cli-sug" class="ecs" style="display:none"></div>
       <input type="hidden" id="emp-client">
     </div>
 
@@ -5720,6 +5728,7 @@ function renderEmpClientTags(clients) {
   ).join('');
   document.getElementById('emp-client').value = JSON.stringify(_empClientsList);
   document.getElementById('emp-client-input').value = '';
+  const _sg = document.getElementById('emp-cli-sug'); if (_sg) _sg.style.display = 'none';
   renderClientHoursInputs();
 }
 
@@ -5781,6 +5790,42 @@ function getClientHoursMap() {
   });
   return Object.keys(map).length ? map : null;
 }
+
+// הצעות לקוחות (במקום datalist שלא עובד טוב בטלפון)
+function _empCliAll() {
+  const seen = {}, out = [];
+  const add = n => { n = String(n || '').trim(); if (n && !seen[n]) { seen[n] = 1; out.push(n); } };
+  try { (clientsData || []).forEach(c => add(c && c.name)); } catch (e) {}
+  employees.forEach(e => (e.clients && e.clients.length ? e.clients : (e.client ? [e.client] : [])).forEach(add));
+  return out.sort((a, b) => a.localeCompare(b, 'he'));
+}
+function _ecsNorm(t) { return String(t || '').replace(/["'״׳]/g, '').toLowerCase(); }
+function empCliSuggest() {
+  const box = document.getElementById('emp-cli-sug'), inp = document.getElementById('emp-client-input');
+  if (!box || !inp) return;
+  const raw = inp.value.trim(), q = _ecsNorm(raw);
+  const list = _empCliAll().filter(c => !_empClientsList.includes(c) && (!q || _ecsNorm(c).includes(q)));
+  let h = list.slice(0, 30).map(c => '<button type="button" data-v="' + escHtml(c) + '" onmousedown="event.preventDefault()" onclick="empCliPick(this.dataset.v)">' + escHtml(c) + '</button>').join('');
+  if (raw && !list.some(c => _ecsNorm(c) === q)) h += '<button type="button" class="new" data-v="' + escHtml(raw) + '" onmousedown="event.preventDefault()" onclick="empCliPick(this.dataset.v)">+ לקוח חדש: ' + escHtml(raw) + '</button>';
+  if (!h) h = '<div class="ecs-e">' + (_empCliAll().length ? 'כל הלקוחות כבר נבחרו' : 'אין לקוחות במערכת — כתוב שם ולחץ +') + '</div>';
+  box.innerHTML = h; box.style.display = 'block';
+}
+function empCliPick(v) {
+  const inp = document.getElementById('emp-client-input');
+  inp.value = v; addEmpClient();
+  const box = document.getElementById('emp-cli-sug'); if (box) box.style.display = 'none';
+  inp.blur();
+}
+function empCliEnter() {
+  const inp = document.getElementById('emp-client-input'), q = _ecsNorm(inp.value.trim());
+  if (!q) return;
+  const m = _empCliAll().filter(c => !_empClientsList.includes(c) && _ecsNorm(c).includes(q));
+  empCliPick(m.length === 1 ? m[0] : inp.value.trim());
+}
+document.addEventListener('click', e => {
+  const box = document.getElementById('emp-cli-sug');
+  if (box && box.style.display !== 'none' && !e.target.closest('#emp-cli-sug') && e.target.id !== 'emp-client-input') box.style.display = 'none';
+});
 
 function addEmpClient() {
   const input = document.getElementById('emp-client-input');
