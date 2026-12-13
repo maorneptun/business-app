@@ -4482,6 +4482,7 @@ function saveEmployee() {
   save();
   closeModal('modal-edit-emp');
   renderEmployees(); renderInactiveEmployees(); updateStats(); updateAllSelects();
+  if (editId) refreshOpenProfile(editId);
   const msg = editId ? (emp.status === 'inactive' ? 'עובד הועבר ללא פעילים ✅' : 'עובד עודכן ✅') : 'עובד נוסף ✅';
   showToast(msg);
 }
@@ -8048,6 +8049,26 @@ function openEmpProfile(empId) {
   renderSavedMonthsList(empId);
 
   showPage('emp-profile');
+}
+
+// רענון פרופיל פתוח אחרי עריכת עובד — בלי לאפס את הלשונית/החודש
+function refreshOpenProfile(empId) {
+  if (currentProfileEmpId !== empId) return;
+  const page = document.getElementById('page-emp-profile');
+  if (!page || !page.classList.contains('active')) return;
+  const emp = employees.find(e => e.id === empId);
+  if (!emp) return;
+  document.getElementById('profile-avatar').textContent = empInitials(emp);
+  document.getElementById('profile-name').textContent = empName(emp);
+  const clients = emp.clients && emp.clients.length ? emp.clients : (emp.client ? [emp.client] : []);
+  document.getElementById('profile-clients-row').innerHTML = clients.map(c =>
+    `<span style="display:inline-block;background:var(--accent-light);color:var(--accent);border-radius:10px;padding:1px 8px;font-size:12px;margin-left:4px">${c}</span>`
+  ).join('') || '<span style="color:var(--text-muted)">ללא לקוח</span>';
+  try { renderProfileReplacements(); } catch (e) {}
+  try { renderProfileAbsences(); } catch (e) {}
+  try { renderProfileHours(); } catch (e) {}
+  try { renderProfileAdvances(); } catch (e) {}
+  try { updateProfileBadges(); } catch (e) {}
 }
 
 function openEditEmpPanelFromProfile() {
